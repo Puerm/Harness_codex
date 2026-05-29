@@ -1,0 +1,48 @@
+---
+name: "Workflow: Full Cycle"
+description: Codex full development cycle: PM -> Planner -> Explorer -> Generator -> Reviewer -> Tester.
+category: Workflow
+tags: [workflow, full-cycle, codex]
+---
+
+# Full Cycle Workflow
+
+Run the complete Codex harness workflow for a confirmed topic.
+
+## Prerequisite
+
+The user must provide a kebab-case topic. If missing, ask: "你要开发什么功能？（提供 kebab-case 名称，如 add-note-feature）"
+
+## Stage 0: PM Discussion
+
+Run PM discussion in the main thread or through the `pm` custom agent. Use `.codex/agents/pm.toml` as the role contract. Write the confirmed spec to `openspec/specs/{topic}.md`, then pause for user confirmation.
+
+## Orchestration
+
+Read `harness/workflow/full-cycle.md` frontmatter and route stages in order. Use Codex custom agents from `.codex/agents/*.toml` when available.
+
+Initialize workflow state:
+
+```powershell
+python -c "from harness.state.workflow_state import WorkflowState; WorkflowState.init('{topic}', ['explorer', 'tester'])"
+```
+
+For each stage:
+
+1. Substitute `{topic}` in inputs and outputs.
+2. Skip unmet `condition` stages.
+3. Invoke the matching Codex custom agent with only stage id, input paths, output path, and one bounded task.
+4. Keep only the returned summary in the main thread.
+5. Pause for user confirmation when `pause = true`.
+6. When `on_blocked` exists, inspect only the first section of the output file for the required loop marker.
+
+## Loop Markers
+
+- Explorer loop: `openspec/changes/{topic}/recon.md` contains `严重程度: 阻塞` -> route to `planner-replan`, then back to `explorer`.
+- Tester loop: `openspec/changes/{topic}/test-report.md` contains `结论: 阻塞` -> route to `generator-fix`, then back to `tester`.
+
+Use `WorkflowState.record_stage`, `WorkflowState.should_continue_loop`, and `FeedbackEngine` as described in the workflow file. Stop and ask the user when the loop no longer improves or exceeds the configured limit.
+
+## Finish
+
+Summarize stage outputs, run `python harness/scripts/generate_rule_evolution.py`, then run `python harness/scripts/diagnose_and_fix.py`.

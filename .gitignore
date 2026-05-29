@@ -1,0 +1,15 @@
+.env
+*.key
+credentials.*
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+.codegraph/
+
+harness/state/current-workflow.json
+harness/state/feedback-signals.json
+harness/state/upgrade-history.json
+
+.self-upgrade-worktree/

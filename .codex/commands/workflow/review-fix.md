@@ -1,0 +1,44 @@
+---
+name: "Workflow: Review Fix"
+description: Codex workflow for fixing Reviewer findings by class.
+category: Workflow
+tags: [workflow, review-fix, codex]
+---
+
+# Review Fix Workflow
+
+Use this workflow to process `openspec/changes/{topic}/review.md`.
+
+## Prerequisites
+
+- `openspec/changes/{topic}/review.md`
+- The user provides the topic name.
+
+## Routing
+
+Read only the review summary and class counts:
+
+- Third class requirement/spec issues -> PM in main thread or `pm` custom agent.
+- Second class implementation deviations -> `planner`.
+- First class small fixes -> `generator`.
+- Final verification -> `tester`.
+
+Use `.codex/agents/*.toml` role contracts for all Codex stages.
+
+## Orchestration
+
+Read `harness/workflow/review-fix.md` frontmatter, skip unmet `condition` stages, and invoke Codex custom agents with bounded file-path-only context.
+
+Initialize workflow state:
+
+```powershell
+python -c "from harness.state.workflow_state import WorkflowState; WorkflowState.init('{topic}', ['tester'])"
+```
+
+## Tester Loop
+
+If `test-report.md` contains `结论: 阻塞`, route to `generator-test-fix`, then back to `tester`, subject to workflow-state loop checks.
+
+## Finish
+
+Run `python harness/scripts/generate_rule_evolution.py`, then `python harness/scripts/diagnose_and_fix.py`.

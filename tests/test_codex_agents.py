@@ -1,0 +1,186 @@
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+from harness.scripts.diagnose_and_fix import _DEFAULT_CONFIG, _run_verification
+
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INIT_SCRIPT = os.path.join(PROJECT_ROOT, "harness", "scripts", "init_project.py")
+
+EXPECTED_CODEX_AGENTS = [
+    "harness_maintainer",
+    "pm",
+    "planner",
+    "explorer",
+    "generator",
+    "reviewer",
+    "tester",
+]
+
+
+def _load_agent(name):
+    path = os.path.join(PROJECT_ROOT, ".codex", "agents", f"{name}.toml")
+    with open(path, "rb") as f:
+        return tomllib.load(f)
+
+
+def test_codex_project_agents_are_registered_as_toml():
+    for name in EXPECTED_CODEX_AGENTS:
+        data = _load_agent(name)
+        assert data["name"] == name
+        assert data["description"]
+        assert data["developer_instructions"]
+
+
+def test_codex_project_agents_do_not_reference_claude_runtime():
+    for name in EXPECTED_CODEX_AGENTS:
+        data = _load_agent(name)
+        combined = "\n".join(str(value) for value in data.values())
+        assert ".claude/" not in combined
+        assert ".agents/agents/" not in combined
+
+
+def test_codex_agent_contracts_preserve_workflow_routing_markers():
+    explorer = _load_agent("explorer")["developer_instructions"]
+    tester = _load_agent("tester")["developer_instructions"]
+    reviewer = _load_agent("reviewer")["developer_instructions"]
+    planner = _load_agent("planner")["developer_instructions"]
+    generator = _load_agent("generator")["developer_instructions"]
+
+    assert "严重程度: 阻塞" in explorer
+    assert "严重程度: 无阻塞" in explorer
+    assert "结论: 阻塞" in tester
+    assert "结论: 通过" in tester
+    assert "第一类：小修问题" in reviewer
+    assert "第二类：实现偏差" in reviewer
+    assert "第三类：需求/spec 问题" in reviewer
+    assert "IMP-" in planner
+    assert "TST-" in planner
+    assert "Do not modify files under `tests/`" in generator
+
+
+def test_codex_agent_runtime_config_exists():
+    path = os.path.join(PROJECT_ROOT, ".codex", "config.toml")
+    with open(path, "rb") as f:
+        data = tomllib.load(f)
+    assert data["agents"]["max_threads"] >= 1
+    assert data["agents"]["max_depth"] >= 1
+
+
+def test_codex_workflow_skills_reference_codex_agent_registry():
+    skill_paths = [
+        ".agents/skills/source-command-pm-discuss/SKILL.md",
+        ".agents/skills/source-command-workflow-full-cycle/SKILL.md",
+        ".agents/skills/source-command-workflow-implement/SKILL.md",
+        ".agents/skills/source-command-workflow-quick-fix/SKILL.md",
+        ".agents/skills/source-command-workflow-review-fix/SKILL.md",
+    ]
+    for rel_path in skill_paths:
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        assert ".codex/agents/" in text
+        assert ".Codex/agents/" not in text
+
+
+def test_codex_command_mirrors_are_codex_native():
+    command_paths = [
+        ".codex/commands/opsx/apply.md",
+        ".codex/commands/opsx/archive.md",
+        ".codex/commands/opsx/explore.md",
+        ".codex/commands/opsx/propose.md",
+        ".codex/commands/pm/discuss.md",
+        ".codex/commands/workflow/full-cycle.md",
+        ".codex/commands/workflow/implement.md",
+        ".codex/commands/workflow/quick-fix.md",
+        ".codex/commands/workflow/review-fix.md",
+    ]
+    for rel_path in command_paths:
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        assert "." + "claude/agents/" not in text
+        if "/workflow/" in rel_path or "/pm/" in rel_path:
+            assert ".codex/agents/" in text
+
+
+def test_active_codex_skill_surface_has_no_legacy_slash_commands():
+    skill_paths = [
+        ".agents/skills/source-command-pm-discuss/SKILL.md",
+        ".agents/skills/source-command-workflow-full-cycle/SKILL.md",
+        ".agents/skills/source-command-workflow-implement/SKILL.md",
+        ".agents/skills/source-command-workflow-quick-fix/SKILL.md",
+        ".agents/skills/source-command-workflow-review-fix/SKILL.md",
+        ".agents/skills/source-command-opsx-apply/SKILL.md",
+        ".agents/skills/source-command-opsx-archive/SKILL.md",
+        ".agents/skills/source-command-opsx-explore/SKILL.md",
+        ".agents/skills/source-command-opsx-propose/SKILL.md",
+        ".agents/skills/openspec-apply-change/SKILL.md",
+        ".agents/skills/openspec-explore/SKILL.md",
+        ".agents/skills/openspec-propose/SKILL.md",
+    ]
+    forbidden = [
+        "." + "claude/agents",
+        "." + "claude/commands",
+        "/" + "workflow:",
+        "/" + "pm:",
+        "/" + "opsx:",
+    ]
+    for rel_path in skill_paths:
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        for token in forbidden:
+            assert token not in text, f"{rel_path} contains legacy runtime token {token}"
+
+
+def test_init_project_deploys_codex_custom_agents():
+    tmpdir = tempfile.mkdtemp()
+    try:
+        result = subprocess.run(
+            [sys.executable, INIT_SCRIPT, tmpdir],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        assert result.returncode == 0, result.stderr
+
+        agents_dir = os.path.join(tmpdir, ".codex", "agents")
+        assert os.path.isdir(agents_dir)
+        for name in EXPECTED_CODEX_AGENTS:
+            assert os.path.isfile(os.path.join(agents_dir, f"{name}.toml"))
+
+        config_path = os.path.join(tmpdir, ".codex", "config.toml")
+        assert os.path.isfile(config_path)
+
+        commands_dir = os.path.join(tmpdir, ".codex", "commands")
+        assert os.path.isfile(os.path.join(commands_dir, "opsx", "apply.md"))
+        assert os.path.isfile(os.path.join(commands_dir, "opsx", "propose.md"))
+        assert os.path.isfile(os.path.join(commands_dir, "pm", "discuss.md"))
+        assert os.path.isfile(os.path.join(commands_dir, "workflow", "full-cycle.md"))
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def test_self_upgrade_config_covers_codex_agents():
+    globs = [item["glob"] for item in _DEFAULT_CONFIG["auto_levels"]]
+    assert ".codex/agents/*" in globs
+
+
+def test_run_verification_accepts_codex_agent_toml():
+    tmpdir = tempfile.mkdtemp()
+    try:
+        agents_dir = os.path.join(tmpdir, ".codex", "agents")
+        os.makedirs(agents_dir, exist_ok=True)
+        with open(os.path.join(agents_dir, "planner.toml"), "w", encoding="utf-8") as f:
+            f.write(
+                'name = "planner"\n'
+                'description = "test planner"\n'
+                'developer_instructions = """Plan carefully."""\n'
+            )
+
+        passed, failures = _run_verification(tmpdir)
+        assert passed, failures
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
