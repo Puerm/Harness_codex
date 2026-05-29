@@ -28,6 +28,7 @@ REQUIRED_DIRS = [
 ]
 
 REQUIRED_FILES = [
+    "AGENTS.md",
     "harness/rules/coding-rules.md",
     "harness/rules/data-safety-rules.md",
     "harness/rules/workflow-rules.md",

@@ -140,9 +140,17 @@ def _detect_project_features(target_path):
 
     package_manager = config_found.get(primary_lang, DEFAULT_PACKAGE_MANAGERS.get(primary_lang, "unknown"))
     test_command = DEFAULT_TEST_COMMANDS.get(primary_lang, "echo 'no tests configured'")
+    test_framework = "unknown"
+    test_command_status = "风险（未检测到明确测试框架）"
+    detection_notes = ["静态检测结果需要用户确认，不能作为完整项目事实。"]
     if primary_lang in TEST_PATTERNS:
         test_info = list(TEST_PATTERNS[primary_lang].values())[0]
+        test_framework = test_info[1]
         test_command = test_info[2]
+        test_command_status = "待确认（静态推断）"
+        detection_notes.append("测试命令来自语言默认模式，需要维护者确认。")
+    else:
+        detection_notes.append("未检测到明确测试框架，测试命令不可作为确认事实。")
 
     return {
         "languages": languages,
@@ -150,9 +158,11 @@ def _detect_project_features(target_path):
         "domain": "待确认",
         "description": "（请用户提供项目描述）",
         "entry_point": "",
-        "test_framework": test_info[1] if primary_lang in TEST_PATTERNS else "unknown",
+        "test_framework": test_framework,
         "test_command": test_command,
+        "test_command_status": test_command_status,
         "package_manager": package_manager,
+        "detection_notes": detection_notes,
         "source": "static",
     }
 
@@ -431,6 +441,9 @@ def detect_project(target_path, baseline=None):
         if not result.get(key):
             if key in static_result and static_result[key]:
                 result[key] = static_result[key]
+    for key in ("test_command_status", "detection_notes"):
+        if not result.get(key):
+            result[key] = static_result.get(key, "待确认" if key == "test_command_status" else [])
 
     if not primary_lang and result.get("languages"):
         primary_lang = result["languages"][0]
@@ -442,6 +455,8 @@ def detect_project(target_path, baseline=None):
 
     result.setdefault("source", "static")
     result.setdefault("project_name", os.path.basename(target_path))
+    result.setdefault("test_command_status", "待确认")
+    result.setdefault("detection_notes", [])
 
     _print_detection_summary(result)
     return result
@@ -459,7 +474,13 @@ def _print_detection_summary(features):
     print(f"  入口文件:     {features.get('entry_point', '(未检测到)')}")
     print(f"  包管理器:     {features.get('package_manager', 'unknown')}")
     print(f"  测试命令:     {features.get('test_command', '')}")
+    print(f"  测试命令状态: {features.get('test_command_status', '待确认')}")
     print(f"  检测方式:     {features.get('source', 'unknown')}")
+    notes = features.get("detection_notes", [])
+    if notes:
+        print("  待确认/风险:")
+        for note in notes:
+            print(f"    - {note}")
     print()
 
 
@@ -499,6 +520,7 @@ def _adapt_agent_content(content, features, has_llm):
     system_prompt = (
         "你是一个项目配置文件适配助手。将提供的文本块调整为适合目标项目的版本。"
         "只修改语言特定的部分（命令、文件命名约定、示例代码段），保持通用逻辑不变。"
+        "只能使用目标项目检测结果和用户确认信息，不得补入部署来源项目的名称、历史、命令或规则。"
         "只输出修改后的文本块，不要输出其他任何内容。"
     )
 
@@ -624,23 +646,30 @@ def _adapt_rule_content(content, features, has_llm):
 
 def _generate_adapted_project_yaml(features):
     """生成适配后的 project.yaml 内容。"""
+    def quote(value):
+        return json.dumps(str(value), ensure_ascii=False)
+
     lines = [
         "# project.yaml — 项目模板变量定义，所有占位符 {{...}} 的单一数据源",
         "# 由 harness_deploy.py 自动生成",
         "",
-        f"project_name: {features.get('project_name', 'Unknown Project')}",
+        f"project_name: {quote(features.get('project_name', 'Unknown Project'))}",
         f'version: "0.1"',
         "languages:",
     ]
     for lang in features.get("languages", ["unknown"]):
         lines.append(f"  - {lang}")
     lines.append(f"test_framework: {features.get('test_framework', 'unknown')}")
-    lines.append(f"test_command: {features.get('test_command', '')}")
+    lines.append(f"test_command: {quote(features.get('test_command', ''))}")
+    lines.append(f"test_command_status: {quote(features.get('test_command_status', '待确认'))}")
     lines.append(f"package_manager: {features.get('package_manager', 'unknown')}")
-    lines.append(f"validation_command: {features.get('validation_command', '')}")
-    lines.append(f'domain: "{features.get("domain", "待确认")}"')
-    lines.append(f'description: "{features.get("description", "")}"')
-    lines.append(f'entry_point: "{features.get("entry_point", "")}"')
+    lines.append(f"validation_command: {quote(features.get('validation_command', ''))}")
+    lines.append(f"domain: {quote(features.get('domain', '待确认'))}")
+    lines.append(f"description: {quote(features.get('description', ''))}")
+    lines.append(f"entry_point: {quote(features.get('entry_point', ''))}")
+    lines.append("detection_notes:")
+    for note in features.get("detection_notes", []):
+        lines.append(f"  - {quote(note)}")
     return "\n".join(lines) + "\n"
 
 
@@ -649,12 +678,30 @@ def _generate_adapted_agents_md(features):
     project_name = features.get("project_name", "Unknown Project")
     description = features.get("description", "")
     or_short = description[:50] if description else ""
+    test_command_status = features.get("test_command_status", "待确认")
     lines = [
         "# AGENTS.md",
         "",
         "## 项目定位",
         "",
         f"{project_name} — {or_short}。v0.1。",
+        "",
+        "## 已检测事实",
+        "",
+        "| 字段 | 值 |",
+        "| ---- | ---- |",
+        f"| 语言 | {', '.join(features.get('languages', ['unknown']))} |",
+        f"| 包管理器 | {features.get('package_manager', 'unknown')} |",
+        f"| 测试框架 | {features.get('test_framework', 'unknown')} |",
+        f"| 测试命令 | {features.get('test_command', '')} |",
+        f"| 测试命令状态 | {test_command_status} |",
+        f"| 检测方式 | {features.get('source', 'unknown')} |",
+        "",
+        "## 待确认与风险",
+        "",
+        "- 项目定位、核心模块、真实测试命令和发布流程需要由目标项目维护者确认。",
+        "- 静态检测结果只能作为候选事实；不确定内容必须标记为待确认或风险。",
+        "- 不得把部署来源项目的名称、历史、命令或规则当作本项目事实。",
         "",
         "## 工作原则",
         "",

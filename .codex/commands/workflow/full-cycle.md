@@ -31,10 +31,16 @@ For each stage:
 
 1. Substitute `{topic}` in inputs and outputs.
 2. Skip unmet `condition` stages.
-3. Invoke the matching Codex custom agent with only stage id, input paths, output path, and one bounded task.
+3. Invoke the matching Codex custom agent with only stage id, target project path, topic, input paths, output path, and one bounded task.
 4. Keep only the returned summary in the main thread.
 5. Pause for user confirmation when `pause = true`.
 6. When `on_blocked` exists, inspect only the first section of the output file for the required loop marker.
+
+## Local Context Boundary
+
+- The orchestrator passes target project path and artifact paths only; subagents read target-local `AGENTS.md`, `harness/project-map/`, and `harness/rules/` themselves.
+- The orchestrator must not ask subagents to read source harness repository context, historical OpenSpec archives, or feedback logs as target-project facts.
+- If target-local context is absent, route the stage by asking the user, recording an open question/risk, or accepting the subagent's blocker marker. Do not fill the gap with source project assumptions.
 
 ## Loop Markers
 

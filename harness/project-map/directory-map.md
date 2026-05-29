@@ -6,6 +6,7 @@
 `.codex/agents/*.toml` registers the project-level Codex custom agents used by the harness workflow.
 `.codex/commands/` mirrors OPSX, PM, and workflow command semantics for Codex-native orchestration.
 `.agents/skills/` contains Codex skill entrypoints.
+`AGENTS.md` is the required target-local context entrypoint for deployed harness projects.
 
 项目完整目录结构及每个目录的职责说明。
 
@@ -100,7 +101,7 @@
     │   ├── test_help.py
     │   ├── test_init_project.py
     │   └── test_search_notes.py
-    ├── AGENTS.md
+    ├── AGENTS.md  # 目标项目本地上下文入口
     ├── .agents/
     │   └── skills/  # Codex skill entrypoints
     └── README.md

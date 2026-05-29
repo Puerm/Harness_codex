@@ -26,7 +26,13 @@ Initialize workflow state:
 python -c "from harness.state.workflow_state import WorkflowState; WorkflowState.init('{topic}', ['explorer', 'tester'])"
 ```
 
-For each stage, substitute `{topic}`, skip unmet `condition` stages, invoke the stage agent with bounded file-path-only context, keep only summaries, and honor `pause` fields.
+For each stage, substitute `{topic}`, skip unmet `condition` stages, invoke the stage agent with bounded file-path-only context plus the target project path, keep only summaries, and honor `pause` fields.
+
+## Local Context Boundary
+
+- Subagents may read only target-local artifacts passed by path plus the target project's `AGENTS.md`, `harness/project-map/`, `harness/rules/`, and explicit workflow outputs.
+- Do not require subagents to backread source harness repository history, source rules, historical OpenSpec changes, or feedback logs.
+- Missing target-local context must become a question, risk, or blocker instead of a guessed source-project default.
 
 ## Loop Markers
 

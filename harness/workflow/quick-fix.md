@@ -50,3 +50,9 @@ stages:
 ## Orchestrator 执行指令
 
 按 frontmatter `stages` 逐阶段调用 `.codex/agents/*.toml` 中的 Codex custom agent。Quick-fix 不设暂停点，全程自动推进。`{user_input}` 直接传递用户原始问题描述。详细循环逻辑见 `full-cycle.md`。
+
+## 本地上下文边界
+
+- Explorer、Generator、Tester 只读取目标项目本地 `AGENTS.md`、`harness/project-map/`、`harness/rules/` 和本次阶段产物。
+- 若本地上下文不足以安全执行，Explorer/Tester 输出阻塞，Generator 不自行猜测。
+- 不得用源 harness 仓库的历史信息或默认命令替代目标项目事实。

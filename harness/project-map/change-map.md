@@ -1,11 +1,46 @@
 # Change Map
 
-### 2026-05-29: Codex subagent runtime model pinning
+### 2026-05-29: generic-agent-deployment 阻塞修复与通过验证
 
-- **Type**: Configuration
-- **Scope**: `.codex/agents/*.toml`, `tests/test_codex_agents.py`, `harness/project-map/change-map.md`
-- **Summary**: Added explicit `model` and `reasoning_effort` fields to all seven Codex custom-agent TOML files so subagents no longer inherit an expensive default model blindly. Lightweight roles (`pm`, `explorer`, `tester`) use `gpt-5.4-mini`; planning/review/maintenance roles use `gpt-5.4`; implementation uses `gpt-5.3-codex`. Added a regression test to enforce the cost-aware model map and prevent all agents from defaulting to `gpt-5.5`.
-- **Verification**: `python -m pytest tests/test_codex_agents.py -q` passed (11 passed); `python harness/scripts/check_structure.py` passed (61/61); TOML parse smoke test passed.
+- **类型**: 修复 / 测试验证
+- **范围**: `.codex/agents/explorer.toml`, `.codex/agents/tester.toml`, `.codex/commands/pm/discuss.md`, `harness/scripts/init_project.py`, `tests/test_project_yaml.py`, `openspec/changes/generic-agent-deployment/test-report.md`
+- **摘要**: 修复 Tester 阶段发现的通用部署阻塞：补齐 Explorer、Tester 与 PM discuss 的目标项目本地上下文边界，移除初始化生成 `project.yaml` 中的模板占位符残留，并同步 `test_project_yaml` 到新的 YAML 解析与待确认状态字段语义。
+- **验证**: `python -m py_compile harness/scripts/init_project.py tests/test_project_yaml.py tests/test_codex_agents.py tests/test_init_project.py tests/test_harness_deploy.py` 通过；`python harness/scripts/check_structure.py` 通过（62/62）；`python -m pytest tests/test_codex_agents.py tests/test_init_project.py tests/test_harness_deploy.py tests/test_project_yaml.py -q` 通过（77 passed）；临时 Python 目标项目 init smoke 通过；`python -m pytest tests/ -q` 通过（407 passed，2 warnings）。
+
+### 2026-05-29: generic-agent-deployment Tester 阶段
+
+- **类型**: 测试验证 / 阻塞报告
+- **范围**: `tests/test_codex_agents.py`, `tests/test_init_project.py`, `tests/test_harness_deploy.py`, `openspec/changes/generic-agent-deployment/test-report.md`, `harness/feedback/error-log.md`
+- **摘要**: 按 TST 任务补充 Codex agent/command/workflow 泛化回归、`init_project.py` Python/Node 目标初始化回归、`harness_deploy.py` 待确认/风险与来源残留回归；执行结构校验、聚焦测试、全量测试和临时目标项目部署 smoke。Tester 判定为阻塞，原因包括 Explorer/PM discuss 缺少 `harness/rules` 本地边界提示、目标 `project.yaml` 仍含 `{{...}}` 文本、既有 `test_project_yaml` 未同步新的待确认测试命令语义，以及当前工具面无法真实 spawn 项目 custom-agent full-cycle。
+- **验证**: `python -m py_compile tests/test_codex_agents.py tests/test_init_project.py tests/test_harness_deploy.py` 通过；`python harness/scripts/check_structure.py` 通过；`python -m pytest tests/test_codex_agents.py tests/test_init_project.py tests/test_harness_deploy.py -q` 失败 3 项；`python -m pytest tests/ -q` 失败 4 项。
+
+### 2026-05-29: generic-agent-deployment Generator 实现
+
+- **类型**: 工作流实现
+- **范围**: `.codex/agents/{pm,planner,explorer,generator,reviewer,tester}.toml`, `.codex/commands/pm/discuss.md`, `.codex/commands/workflow/*.md`, `harness/workflow/*.md`, `harness/scripts/init_project.py`, `harness/scripts/check_structure.py`, `harness/scripts/harness_deploy.py`, `harness/project-map/`, `harness/feedback/error-log.md`, `openspec/changes/generic-agent-deployment/change-summary.md`
+- **摘要**: 完成通用 agent 部署实现：六个 full-cycle agent 契约强化目标项目本地上下文优先和缺失上下文处理；Codex 命令镜像与 canonical workflow 同步本地上下文边界；`init_project.py` 生成或保留目标根 `AGENTS.md`，生成带待确认/风险标记的最小 project-map 与 `project.yaml`；`check_structure.py` 纳入根 `AGENTS.md`；`harness_deploy.py` 区分静态检测候选事实与待确认/风险，避免来源项目残留进入目标适配建议。
+- **验证**: `python -m py_compile harness/scripts/init_project.py harness/scripts/check_structure.py harness/scripts/harness_deploy.py` 通过；`python harness/scripts/check_structure.py` 通过（62/62）；`python -m pytest tests/test_codex_agents.py tests/test_init_project.py tests/test_harness_deploy.py -q` 通过（40 passed）；临时 Python 目标项目运行 `init_project.py` 后，其本地 `harness/scripts/check_structure.py` 通过（62/62）。
+
+### 2026-05-29: PM 子智能体需求讨论硬门禁
+
+- **类型**: 规则强化
+- **范围**: `.codex/agents/pm.toml`, `tests/test_codex_agents.py`, `harness/project-map/change-map.md`
+- **摘要**: 强化 PM agent 契约，明确宽泛或未确认需求必须先进入讨论模式：首次调用不能直接写 spec；每次只问一个聚焦问题；写 spec 前必须用中文总结问题、目标、范围、验收标准和未决问题，并等待用户确认。即使编排器提供了输出路径，PM 也不能跳过讨论/确认门禁。新增回归测试，防止 PM 契约再次退化为“直接代写需求文档”。
+- **验证**: `python -m pytest tests/test_codex_agents.py -q` 通过；`python harness/scripts/check_structure.py` 通过。
+
+### 2026-05-29: Codex 子智能体中文输出策略
+
+- **类型**: 配置
+- **范围**: `.codex/agents/*.toml`, `tests/test_codex_agents.py`, `harness/project-map/change-map.md`
+- **摘要**: 为 7 个 Codex custom-agent 契约统一加入语言策略，要求面向用户的回答、阶段摘要、问题和 Markdown 产物默认使用简体中文；代码标识符、命令、路径、schema key 和 workflow 路由标记保持原样。新增回归测试，确保后续修改 agent 定义时不会丢失中文输出约束。
+- **验证**: `python -m pytest tests/test_codex_agents.py -q` 通过；`python harness/scripts/check_structure.py` 通过；TOML 解析冒烟测试通过。
+
+### 2026-05-29: Codex 子智能体运行模型固定
+
+- **类型**: 配置
+- **范围**: `.codex/agents/*.toml`, `tests/test_codex_agents.py`, `harness/project-map/change-map.md`
+- **摘要**: 为 7 个 Codex custom-agent TOML 文件显式加入 `model` 和 `reasoning_effort` 字段，避免子智能体盲目继承昂贵默认模型。轻量角色（`pm`、`explorer`、`tester`）使用 `gpt-5.4-mini`；规划/审查/维护角色使用 `gpt-5.4`；实现角色使用 `gpt-5.3-codex`。新增回归测试，固定这套成本敏感的模型分配，防止所有 agent 默认使用 `gpt-5.5`。
+- **验证**: `python -m pytest tests/test_codex_agents.py -q` 通过（11 passed）；`python harness/scripts/check_structure.py` 通过（61/61）；TOML 解析冒烟测试通过。
 
 ### 2026-05-29: Tester migration for Codex-only legacy cleanup
 

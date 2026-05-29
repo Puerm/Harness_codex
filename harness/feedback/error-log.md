@@ -1,5 +1,28 @@
 # Error Log
 
+### 2026-05-29: generic-agent-deployment Generator 复用受 agent thread limit 阻塞
+
+- **错误现象**: 尝试恢复上一轮 Generator 子智能体 `019e71e5-e42e-7ff2-9368-741a2cc87038` 时，工具返回 `agent thread limit reached`。
+- **触发条件**: Tester 阶段返回阻塞后，按用户要求复用上一轮同职能 Generator 执行修复回路。
+- **根因**: 当前 Codex 多智能体工具面的线程数量限制阻止恢复更多 agent。
+- **解决方案**: 不新建同职能智能体；在主线程按 Generator 修复阶段完成阻塞修复，并在测试报告中记录该工具限制。后续如需严格 agent 执行，应先关闭不再需要的 agent 或在新的可用会话中恢复。
+
+### 2026-05-29 - generic-agent-deployment Tester 阶段阻塞
+
+- **Phenomenon**: `python -m pytest tests/test_codex_agents.py tests/test_init_project.py tests/test_harness_deploy.py -q` 失败 3 项；`python -m pytest tests/ -q` 失败 4 项。
+- **Trigger**: Tester 阶段执行 TST-1 至 TST-4 回归验证与全量测试。
+- **Root Cause**: `.codex/agents/explorer.toml` 和 `.codex/commands/pm/discuss.md` 缺少 `harness/rules` 本地上下文边界提示；`init_project.py` 生成的 `harness/config/project.yaml` 注释仍包含 `{{...}}` 占位符文本；全量测试中 `tests/test_project_yaml.py` 仍断言旧的固定 `test_command` 行为。
+- **Resolution**: 已在 `openspec/changes/generic-agent-deployment/test-report.md` 标记为阻塞并保留失败测试证据；Tester 未修改 app/source 实现。
+- **Related Rules**: `harness/rules/workflow-rules.md` 第 7、8、10、14 条；`harness/rules/coding-rules.md` 第 11 条。
+
+### 2026-05-29 - generic-agent-deployment 初始化模板回归
+
+- **Phenomenon**: `python -m pytest tests/test_init_project.py -q` 中 `test_init_command_map_no_check_structure` 失败，初始化后的 `command-map.md` 包含 `check_structure.py`。
+- **Trigger**: 实现 IMP-3 时为最小上下文骨架补充 Harness 命令说明后运行初始化测试。
+- **Root Cause**: 既有回归测试要求目标项目初始化后的 command map 不把结构检查脚本登记为目标项目命令。
+- **Resolution**: 已从 `make_template_command_map()` 的初始化命令表移除 `check_structure.py` 条目，保留目标项目命令待确认策略。
+- **关联规则**: `harness/rules/workflow-rules.md` 第 10 条。
+
 ### 2026-05-29 - 全量 pytest 暴露 help.py 版本测试断言过期
 
 - **Phenomenon**: `python -m pytest tests/ -q` 运行 507 个测试通过后，`tests/test_help.py::test_help_reads_version_from_project_yaml` 失败，断言仍要求输出包含旧版本 `0.9`。

@@ -80,7 +80,7 @@ stages:
 你是轻量编排器。按 frontmatter `stages` 逐阶段调用对应 Codex custom agent：
 
 1. 将 inputs/outputs 中的 `{topic}` 替换为用户确认的主题名
-2. 调用 `.codex/agents/{stage.agent}.toml` 对应的 custom agent，并传入 `stage.id`、输入路径、输出路径和一个有界任务说明
+2. 调用 `.codex/agents/{stage.agent}.toml` 对应的 custom agent，并传入 `stage.id`、目标项目路径、输入路径、输出路径和一个有界任务说明
 3. 收到返回后只保留摘要
 4. 若 stage.pause = true，向用户展示摘要并等待确认
 5. **检查是否需要回环**（见下方"回环逻辑"）
@@ -109,5 +109,7 @@ Explorer 和 Tester 阶段完成后，编排器必须检查产出物中的阻塞
 - 不读取 `openspec/` 下的任何文件（那是子 Agent 的工作）
 - 子 Agent 的 prompt 只含文件路径，不含文件内容
 - **检查回环条件时**：编排器只读产出文件的第一段（严重程度/结论），不读全文
+- 子 Agent 只能把目标项目本地 `AGENTS.md`、`harness/project-map/`、`harness/rules/` 和显式传入产物作为项目事实来源
+- 目标本地上下文缺失时，编排器应提问、记录待确认/风险或接受阻塞标记，不得要求子 Agent 回读源 harness 仓库历史、源项目地图、源规则、历史 OpenSpec 或反馈日志
 
 全部完成后用表格汇总所有阶段输出。

@@ -25,6 +25,12 @@ Read only the review summary and class counts:
 
 Use `.codex/agents/*.toml` role contracts for all Codex stages.
 
+## Local Context Boundary
+
+- Each stage reads only the target project's local spec/review/plan artifacts, `AGENTS.md`, `harness/project-map/`, and `harness/rules/`.
+- Do not route a stage with source harness project maps, source rules, historical OpenSpec archives, or feedback logs unless the user explicitly provides them as inputs.
+- Missing local context should be treated as an open question, risk, or blocker according to the receiving agent contract.
+
 ## Orchestration
 
 Read `harness/workflow/review-fix.md` frontmatter, skip unmet `condition` stages, and invoke Codex custom agents with bounded file-path-only context.

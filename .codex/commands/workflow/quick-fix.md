@@ -29,6 +29,12 @@ python -c "from harness.state.workflow_state import WorkflowState; WorkflowState
 
 If `test-report.md` contains `结论: 阻塞`, route to `generator-fix`, then back to `tester`, subject to workflow-state loop checks.
 
+## Local Context Boundary
+
+- Explorer, Generator, and Tester read target-local `AGENTS.md`, `harness/project-map/`, `harness/rules/`, and the stage artifacts they were passed.
+- If that context is missing, Explorer/Tester should report a blocker and Generator should avoid guessing implementation details.
+- Quick-fix must not substitute source harness repository assumptions for target-local facts.
+
 ## Finish
 
 Run `python harness/scripts/generate_rule_evolution.py`, then `python harness/scripts/diagnose_and_fix.py`.

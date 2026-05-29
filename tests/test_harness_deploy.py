@@ -122,6 +122,47 @@ def test_generate_adapted_project_yaml_is_valid_yaml():
     assert parsed["languages"] == ["javascript", "typescript"]
 
 
+def test_detect_project_features_marks_static_test_command_as_unconfirmed():
+    from harness.scripts.harness_deploy import _detect_project_features
+
+    tmp = tempfile.mkdtemp()
+    try:
+        with open(os.path.join(tmp, "main.py"), "w", encoding="utf-8") as f:
+            f.write("print('hello')\n")
+
+        features = _detect_project_features(tmp)
+        assert features["test_command"]
+        assert "test_command_status" in features
+        assert "待确认" in features["test_command_status"]
+        assert features["detection_notes"]
+        assert any("确认" in note for note in features["detection_notes"])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_generate_adapted_project_yaml_preserves_unconfirmed_status_and_notes():
+    from harness.scripts.harness_deploy import _generate_adapted_project_yaml
+
+    features = {
+        "project_name": "StaticDemo",
+        "languages": ["python"],
+        "test_framework": "pytest",
+        "test_command": "python -m pytest tests/ -v",
+        "test_command_status": "待确认（静态推断）",
+        "package_manager": "pip",
+        "validation_command": "python harness/scripts/check_structure.py",
+        "domain": "待确认",
+        "description": "（请用户提供项目描述）",
+        "entry_point": "",
+        "detection_notes": ["测试命令来自语言默认模式，需要维护者确认。"],
+    }
+    content = _generate_adapted_project_yaml(features)
+    parsed = yaml.safe_load(content)
+    assert parsed["test_command_status"] == "待确认（静态推断）"
+    assert parsed["domain"] == "待确认"
+    assert parsed["detection_notes"]
+
+
 def test_generate_adapted_agents_md_contains_project_guidance():
     from harness.scripts.harness_deploy import _generate_adapted_agents_md
 
@@ -136,6 +177,28 @@ def test_generate_adapted_agents_md_contains_project_guidance():
     assert "Go service" in content
     assert "overview.md" in content
     assert "CLAUDE.md" not in content
+
+
+def test_generate_adapted_agents_md_marks_detected_data_as_candidate_context():
+    from harness.scripts.harness_deploy import _generate_adapted_agents_md
+
+    content = _generate_adapted_agents_md(
+        {
+            "project_name": "StaticDemo",
+            "description": "待确认",
+            "languages": ["python"],
+            "package_manager": "pip",
+            "test_framework": "pytest",
+            "test_command": "python -m pytest tests/ -v",
+            "test_command_status": "待确认（静态推断）",
+            "source": "static",
+        }
+    )
+    assert "待确认与风险" in content
+    assert "静态检测结果只能作为候选事实" in content
+    assert "待确认（静态推断）" in content
+    assert "AI Project Notebook" not in content
+    assert "Harness_codex" not in content
 
 
 def test_collect_adaptable_files_uses_codex_agents_and_commands():

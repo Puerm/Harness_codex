@@ -16,7 +16,7 @@ The user provides a topic, feature name, or requirement description. If it is mi
 ## Steps
 
 1. Read `.codex/agents/pm.toml` for the PM role contract.
-2. Read `harness/project-map/overview.md` and list existing `openspec/specs/` files if needed.
+2. Read the target project's local `AGENTS.md`, `harness/project-map/overview.md`, `harness/rules/`, and existing `openspec/specs/` files if needed.
 3. Clarify requirements one question at a time:
    - problem background and user scenario
    - version goal
@@ -30,4 +30,6 @@ The user provides a topic, feature name, or requirement description. If it is mi
 
 - Do not plan implementation, write code, or write tests.
 - Do not use Claude agent definitions for Codex PM behavior.
+- Do not read a source harness repository `AGENTS.md`, project maps, rules, historical OpenSpec files, or feedback logs as facts about the target project.
+- If target-local context is missing, ask for confirmation or mark it as an open question instead of using source project assumptions.
 - Write the spec only after the discussion has converged.

@@ -3,6 +3,7 @@
 
 import os
 import sys
+import yaml
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PROJECT_ROOT not in sys.path:
@@ -142,7 +143,10 @@ class TestGenerateProjectYaml:
         assert "languages:" in yaml_text
         assert "- python" in yaml_text
         assert "test_framework: pytest" in yaml_text
-        assert "test_command: python -m pytest tests/ -v" in yaml_text
+        parsed = yaml.safe_load(yaml_text)
+        assert parsed["test_command"] == "python -m pytest tests/ -v"
+        assert "test_command_status" in parsed
+        assert "detection_notes" in parsed
         assert "package_manager: pip" in yaml_text
         assert "validation_command:" in yaml_text
 

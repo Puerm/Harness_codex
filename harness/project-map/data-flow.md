@@ -284,12 +284,17 @@ feedback-signals.json
 ```
 init_project.py
     │
-    ├── _detect_project_features() → 项目特征 (languages/test_framework/test_command/package_manager)
+    ├── _detect_project_features() → 项目特征 (languages/test_framework/test_command/package_manager/test_command_status/detection_notes)
     │   ├── 文件后缀统计 → languages
     │   ├── 配置文件检测 → package_manager
-    │   └── 测试框架推断 → test_command
+    │   └── 测试框架推断 → test_command + 待确认/风险标记
+    │
+    ├── _ensure_agents_md()
+    │   ├── 无 AGENTS.md → 生成目标项目本地上下文入口
+    │   └── 已有 AGENTS.md → 保留原文，仅在缺少 harness 指引时追加最小入口
     │
     ├── _generate_project_yaml() → harness/config/project.yaml
+    │   └── 写入检测事实、待确认字段和 detection_notes，不继承来源项目历史
     │
     ├── _fill_templates() → 遍历 harness/ 下 .md/.yaml/.txt 文件
     │   ├── {{project_name}} → project.yaml 中的值
@@ -299,4 +304,20 @@ init_project.py
     │   └── {{package_manager}} → 检测到的包管理器
     │
     └── 输出: 已填充占位符的部署文件
+```
+
+## generic-agent-deployment 本地上下文边界
+
+```
+目标项目/
+    │
+    ├── AGENTS.md
+    ├── harness/project-map/*.md
+    ├── harness/rules/*.md
+    └── openspec/changes/{topic}/阶段产物
+        │
+        └── Codex 子 Agent
+            ├── 只读取目标项目本地上下文和显式输入产物
+            ├── 缺失上下文 → 待确认 / 风险 / 阻塞
+            └── 禁止用来源 harness 仓库历史、来源 project-map、来源规则或反馈日志补全目标事实
 ```

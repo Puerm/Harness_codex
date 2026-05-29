@@ -74,3 +74,9 @@ stages:
 ## Orchestrator 执行指令
 
 与 full-cycle 相同：按 frontmatter `stages` 逐阶段 spawn 子 Agent，并遵循回环逻辑（Explorer 阻塞 → planner-replan → explorer；Tester 阻塞 → generator-fix → tester）。详细循环逻辑见 `full-cycle.md`。
+
+## 本地上下文边界
+
+- 子 Agent 只读取目标项目本地 `AGENTS.md`、`harness/project-map/`、`harness/rules/` 和显式输入产物。
+- 不得要求子 Agent 使用源 harness 仓库历史、源项目地图、源规则、历史 OpenSpec 或反馈日志补全目标事实。
+- 目标本地上下文缺失时，按提问、待确认、风险或阻塞处理。

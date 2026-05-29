@@ -24,10 +24,10 @@
 | harness\state\feedback_engine.py | 反馈信号引擎（读写/去重/模式检测） | load_signals, add_signal, save_signals, detect_patterns | FeedbackEngine |
 | harness\state\workflow_state.py | 工作流状态管理器（偏差趋势/回环决策） | init, record_stage, get_deviation_trend, should_continue_loop, to_feedback_signal | WorkflowState |
 | harness\scripts\generate_rule_evolution.py | 规则演化建议生成脚本 | - | - |
-| harness\scripts\check_structure.py | 结构完整性检查 — 验证 harness、Codex runtime、Codex skill surface 的必需目录与文件 | check_structure | - |
-| harness\scripts\init_project.py | 新项目初始化 — 复制 harness 并部署 `.codex/agents`、`.codex/commands`、`.codex/config.toml` | init_project, scan_tree, generate_directory_map | - |
+| harness\scripts\check_structure.py | 结构完整性检查 — 验证 `AGENTS.md`、harness、Codex runtime、Codex skill surface 的必需目录与文件 | check_structure | - |
+| harness\scripts\init_project.py | 新项目初始化 — 复制 harness，生成/保留目标根 `AGENTS.md`，部署 `.codex/agents`、`.codex/commands`、`.codex/config.toml` 和 `.agents/skills`，生成带待确认标记的本地 project-map/rules 骨架 | init_project, scan_tree, generate_directory_map, _ensure_agents_md, _make_agents_md | - |
 | harness\scripts\diagnose_and_fix.py | 自我升级引擎 — 反馈信号驱动的自动诊断与修复，使用 `.codex/agents` 和 `.codex/commands/workflow` 建立上下文 | main, _load_config, _check_dedup, _apply_safety_boundary, _call_llm_diagnosis, _sandbox_verify, _write_upgrade_history | - |
-| harness\scripts\harness_deploy.py | Harness 框架个性化部署 — LLM 检测 + Codex artifacts/AGENTS.md 适配建议生成 + 交互式确认 | main | - |
+| harness\scripts\harness_deploy.py | Harness 框架个性化部署 — 基于目标项目检测结果和用户确认生成 Codex artifacts/AGENTS.md 适配建议，区分已检测事实与待确认/风险，避免来源项目残留进入目标产物 | main, detect_project, generate_adaptations, _generate_adapted_agents_md, _generate_adapted_project_yaml | - |
 | harness\config\project.yaml | 项目模板变量定义 — 所有占位符 {{...}} 的单一数据源 | - | - |
 | tests\test_export_report.py | 导出报告测试 | test_export_report_runs_and_returns_zero, test_export_report_contains_expected_sections, test_export_report_sections_have_numbered_source_labels | - |
 | tests\test_help.py | help 命令测试 | test_help_runs_and_returns_zero, test_help_lists_all_commands | - |

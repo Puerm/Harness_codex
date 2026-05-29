@@ -102,9 +102,14 @@ v0.1
 | 指标 | 状态 |
 | ---- | ---- |
 | 版本 | v0.1 |
-| 应用代码 | 待分析 |
+| 应用代码 | 待确认 |
 | 测试 | 待确认 |
 | 最近变更 | 项目地图初始化 |
+
+## 待确认与风险
+
+- 项目定位、核心用户场景、模块职责和测试命令需要由目标项目维护者确认。
+- 本文件只记录目标项目本地可确认信息，不继承部署来源项目的历史说明。
 """
 
 
@@ -118,6 +123,11 @@ def make_template_module_map():
 | 模块 | 文件 | 职责 | 依赖 |
 | ---- | ---- | ---- | ---- |
 | （待填写） | | | |
+
+## 待确认与风险
+
+- 初始化阶段不会根据来源项目猜测目标模块职责。
+- 新增模块前先根据目标项目代码和本地规则补全本表。
 
 ## 登记规则
 
@@ -144,10 +154,13 @@ def make_template_command_map():
 
 | 命令 | 用途 | 来源文件 |
 | ---- | ---- | ---- |
-| `python harness/scripts/help.py` | 打印所有可用命令 | `harness/scripts/help.py` |
-| `python harness/scripts/search_notes.py <关键词>` | 搜索笔记 | `harness/scripts/search_notes.py` |
-| `python harness/scripts/init_project.py <目标路径>` | 初始化新项目地图 | `harness/scripts/init_project.py` |
-| `python harness/scripts/export_report.py` | 导出项目理解报告 | `harness/scripts/export_report.py` |
+| （待确认） | 目标项目命令需由本地配置或维护者确认 | |
+
+## Harness 命令
+
+| 命令 | 用途 | 来源文件 |
+| ---- | ---- | ---- |
+| `python harness/scripts/help.py` | 打印 harness 可用命令 | `harness/scripts/help.py` |
 
 ## 变更规则
 
@@ -171,6 +184,11 @@ def make_template_data_flow():
 | ---- | ---- | ---- |
 | （待填写） | | |
 
+## 待确认与风险
+
+- 初始化阶段不会根据来源项目补写目标项目数据流。
+- 发现新的输入、输出、持久化文件或外部服务后必须在本文件补充。
+
 ## 变更规则
 
 - 增加新的数据文件格式后必须更新本文档
@@ -189,8 +207,8 @@ def make_template_change_map():
 
 - **类型**: 初始化
 - **范围**: 全项目
-- **摘要**: 通过 `init_project.py` 初始化 harness 项目地图骨架
-- **验证**: 运行项目配置的结构验证命令通过
+- **摘要**: 通过 `init_project.py` 初始化 harness 最小本地上下文骨架，包括 `AGENTS.md`、project-map、rules、`.codex` 和 `.agents/skills`
+- **验证**: 待运行目标项目本地结构验证命令
 
 ---
 
@@ -294,6 +312,97 @@ VALIDATION_COMMANDS = {
 }
 
 
+def _yaml_quote(value):
+    """返回适合写入简单 YAML 标量的双引号字符串。"""
+    text = str(value).replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{text}"'
+
+
+def _make_agents_md(project_name, features):
+    """生成目标项目本地 AGENTS.md 最小入口。"""
+    languages = ", ".join(features.get("languages", ["unknown"]))
+    test_status = features.get("test_command_status", "待确认")
+    return f"""# AGENTS.md
+
+## 项目定位
+
+{project_name} — 目标项目本地上下文入口。v0.1。
+
+## 已检测事实
+
+| 字段 | 值 |
+| ---- | ---- |
+| 语言 | {languages} |
+| 包管理器 | {features.get("package_manager", "unknown")} |
+| 测试框架 | {features.get("test_framework", "unknown")} |
+| 测试命令 | {features.get("test_command", "")} |
+| 测试命令状态 | {test_status} |
+
+## 待确认与风险
+
+- 项目定位、核心模块、真实测试命令和发布流程需要由目标项目维护者确认。
+- 静态检测结果只能作为候选事实；不确定内容必须标记为待确认或风险。
+- 不得把部署来源项目的名称、历史、命令或规则当作本项目事实。
+
+## 工作原则
+
+- 所有变更必须先读 `harness/project-map/overview.md` 了解项目全貌
+- 修改文件后检查 `harness/rules/` 下的相关规则是否命中
+- 代码修改后运行项目配置的结构验证命令
+- 遇到错误记录到 `harness/feedback/error-log.md`
+- 发现可改进的规则记录到 `harness/feedback/improvement-log.md`
+- 每次任务完成后更新 `harness/project-map/change-map.md`
+
+## 项目地图入口
+
+| 文档 | 用途 |
+| ---- | ---- |
+| `harness/project-map/overview.md` | 项目总览 |
+| `harness/project-map/directory-map.md` | 目录结构 |
+| `harness/project-map/module-map.md` | 模块职责 |
+| `harness/project-map/command-map.md` | 命令索引 |
+| `harness/project-map/data-flow.md` | 数据流 |
+| `harness/project-map/change-map.md` | 变更记录 |
+
+## 规则入口
+
+| 文档 | 用途 |
+| ---- | ---- |
+| `harness/rules/coding-rules.md` | 编码规则 |
+| `harness/rules/data-safety-rules.md` | 数据安全规则 |
+| `harness/rules/workflow-rules.md` | 工作流规则 |
+"""
+
+
+def _ensure_agents_md(target, project_name, features):
+    """创建或保留目标项目根 AGENTS.md。"""
+    agents_path = os.path.join(target, "AGENTS.md")
+    generated = _make_agents_md(project_name, features)
+    if not os.path.exists(agents_path):
+        with open(agents_path, "w", encoding="utf-8") as f:
+            f.write(generated)
+        return "created"
+
+    try:
+        with open(agents_path, "r", encoding="utf-8") as f:
+            existing = f.read()
+    except OSError:
+        return "skipped"
+
+    if "harness/project-map/overview.md" in existing:
+        return "preserved"
+
+    addition = "\n\n---\n\n## Harness 本地上下文入口\n\n"
+    addition += "- `harness/project-map/overview.md`：项目总览\n"
+    addition += "- `harness/project-map/directory-map.md`：目录结构\n"
+    addition += "- `harness/project-map/module-map.md`：模块职责\n"
+    addition += "- `harness/rules/`：目标项目本地规则\n"
+    addition += "- 上述内容为待确认的本地上下文，不继承部署来源项目历史。\n"
+    with open(agents_path, "a", encoding="utf-8") as f:
+        f.write(addition)
+    return "appended"
+
+
 def _detect_project_features(target_path):
     """LLM 降级: 纯静态检测项目语言、包管理器、测试框架。
 
@@ -368,21 +477,31 @@ def _detect_project_features(target_path):
     else:
         package_manager = DEFAULT_PACKAGE_MANAGERS.get(primary_lang, "unknown")
 
+    test_command_status = "待确认"
+    detection_notes = []
+
     # 测试框架
     if primary_lang in TEST_PATTERNS:
         # 简单检测: 默认使用第一个
         test_info = list(TEST_PATTERNS[primary_lang].values())[0]
         test_framework = test_info[1]
         test_command = test_info[2]
+        test_command_status = "待确认（静态推断）"
+        detection_notes.append("测试命令来自语言默认模式，需要维护者确认。")
     else:
         test_framework = "unknown"
         test_command = DEFAULT_TEST_COMMANDS.get(primary_lang, "echo 'no tests configured'")
+        test_command_status = "风险（未检测到明确测试框架）"
+        detection_notes.append("未检测到明确测试框架，测试命令不可作为确认事实。")
 
     return {
         "languages": languages,
         "test_framework": test_framework,
         "test_command": test_command,
         "package_manager": package_manager,
+        "test_command_status": test_command_status,
+        "detection_notes": detection_notes,
+        "source": "static",
     }
 
 
@@ -390,7 +509,7 @@ def _generate_project_yaml(features, project_name):
     """根据检测到的项目特征生成 project.yaml 内容。"""
     version = "0.1"
     yaml_lines = [
-        "# project.yaml — 项目模板变量定义，所有占位符 {{...}} 的单一数据源",
+        "# project.yaml — 项目模板变量定义，所有模板变量的单一数据源",
         "# 由 init_project.py 自动生成",
         "",
         f"project_name: {project_name}",
@@ -400,12 +519,19 @@ def _generate_project_yaml(features, project_name):
     for lang in features["languages"]:
         yaml_lines.append(f"  - {lang}")
     yaml_lines.append(f"test_framework: {features['test_framework']}")
-    yaml_lines.append(f"test_command: {features['test_command']}")
+    yaml_lines.append(f"test_command: {_yaml_quote(features['test_command'])}")
+    yaml_lines.append(f"test_command_status: {_yaml_quote(features.get('test_command_status', '待确认'))}")
     yaml_lines.append(f"package_manager: {features['package_manager']}")
     # 验证命令: 优先使用语言特定的默认值
     primary_lang = features["languages"][0] if features["languages"] else "unknown"
     validation_command = VALIDATION_COMMANDS.get(primary_lang, "")
-    yaml_lines.append(f"validation_command: {validation_command}")
+    yaml_lines.append(f"validation_command: {_yaml_quote(validation_command)}")
+    yaml_lines.append('domain: "待确认"')
+    yaml_lines.append('description: "待确认"')
+    yaml_lines.append('entry_point: ""')
+    yaml_lines.append("detection_notes:")
+    for note in features.get("detection_notes", []):
+        yaml_lines.append(f"  - {_yaml_quote(note)}")
     return "\n".join(yaml_lines) + "\n"
 
 
@@ -469,6 +595,7 @@ def init_project(target_path):
     print(f"  包管理器: {features['package_manager']}")
     print(f"  测试框架: {features['test_framework']}")
     print(f"  测试命令: {features['test_command']}")
+    print(f"  测试命令状态: {features.get('test_command_status', '待确认')}")
 
     # 复制 harness 骨架（IMP-1~4 部署逻辑保持不变）
     print("[2/4] 复制 harness 骨架...")
@@ -480,6 +607,9 @@ def init_project(target_path):
     if os.path.exists(init_py):
         os.remove(init_py)
         print(f"已删除目标项目中的 init_project.py")
+
+    agents_md_status = _ensure_agents_md(target, project_name, features)
+    print(f"AGENTS.md: {agents_md_status}")
 
     # 生成 project.yaml
     print("[3/4] 生成 project.yaml...")

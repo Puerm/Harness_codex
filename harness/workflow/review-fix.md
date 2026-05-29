@@ -63,3 +63,9 @@ stages:
 处理优先级: 第二类(planner-fix) → 第一类(generator-fix) → 测试(tester)。
 
 编排循环逻辑同 `full-cycle.md`。
+
+## 本地上下文边界
+
+- 各阶段只读取目标项目本地 review/spec/plan 产物、`AGENTS.md`、`harness/project-map/` 和 `harness/rules/`。
+- 不得把源 harness 仓库历史、源项目地图、源规则、历史 OpenSpec 或反馈日志作为目标项目事实。
+- 本地上下文缺失时按对应 agent 契约标记待确认、风险或阻塞。

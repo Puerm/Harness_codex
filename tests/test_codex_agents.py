@@ -31,6 +31,15 @@ EXPECTED_AGENT_RUNTIME = {
     "harness_maintainer": {"model": "gpt-5.4", "reasoning_effort": "medium"},
 }
 
+FULL_CYCLE_AGENTS = [
+    "pm",
+    "planner",
+    "explorer",
+    "generator",
+    "reviewer",
+    "tester",
+]
+
 
 def _load_agent(name):
     path = os.path.join(PROJECT_ROOT, ".codex", "agents", f"{name}.toml")
@@ -56,12 +65,57 @@ def test_codex_project_agents_pin_cost_aware_runtime_models():
     assert "gpt-5.5" not in all_models
 
 
+def test_codex_project_agents_default_to_chinese_outputs():
+    for name in EXPECTED_CODEX_AGENTS:
+        instructions = _load_agent(name)["developer_instructions"]
+        assert "Language policy:" in instructions
+        assert "Use Simplified Chinese for all user-facing replies" in instructions
+        assert "Markdown artifacts" in instructions
+        assert "required workflow markers unchanged" in instructions
+
+
+def test_pm_agent_requires_discussion_before_writing_spec():
+    instructions = _load_agent("pm")["developer_instructions"]
+    assert "Do not write or overwrite a spec on the first turn" in instructions
+    assert "Write the spec only after the user confirms" in instructions
+    assert "If an output path is provided but scope is not confirmed, do not write the file yet" in instructions
+    assert "Never skip the discussion/confirmation gate" in instructions
+
+
 def test_codex_project_agents_do_not_reference_claude_runtime():
     for name in EXPECTED_CODEX_AGENTS:
         data = _load_agent(name)
         combined = "\n".join(str(value) for value in data.values())
         assert ".claude/" not in combined
         assert ".agents/agents/" not in combined
+
+
+def test_full_cycle_agents_require_target_local_context():
+    required_tokens = [
+        "target project's local",
+        "AGENTS.md",
+        "harness/project-map",
+        "harness/rules",
+    ]
+    for name in FULL_CYCLE_AGENTS:
+        instructions = _load_agent(name)["developer_instructions"]
+        for token in required_tokens:
+            assert token in instructions, f"{name} missing local-context token {token}"
+
+
+def test_full_cycle_agents_do_not_embed_source_project_specifics():
+    forbidden = [
+        "AI Project Notebook",
+        "Harness_codex",
+        PROJECT_ROOT,
+        "." + "claude/",
+        "python -m pytest tests/ -v",
+    ]
+    for name in FULL_CYCLE_AGENTS:
+        data = _load_agent(name)
+        combined = "\n".join(str(value) for value in data.values())
+        for token in forbidden:
+            assert token not in combined, f"{name} contains source-specific token {token}"
 
 
 def test_codex_agent_contracts_preserve_workflow_routing_markers():
@@ -124,6 +178,28 @@ def test_codex_command_mirrors_are_codex_native():
         assert "." + "claude/agents/" not in text
         if "/workflow/" in rel_path or "/pm/" in rel_path:
             assert ".codex/agents/" in text
+
+
+def test_command_mirrors_and_workflows_use_target_local_boundaries():
+    paths = [
+        ".codex/commands/pm/discuss.md",
+        ".codex/commands/workflow/full-cycle.md",
+        ".codex/commands/workflow/implement.md",
+        ".codex/commands/workflow/quick-fix.md",
+        ".codex/commands/workflow/review-fix.md",
+        "harness/workflow/full-cycle.md",
+        "harness/workflow/implement.md",
+        "harness/workflow/quick-fix.md",
+        "harness/workflow/review-fix.md",
+    ]
+    for rel_path in paths:
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        assert "AGENTS.md" in text, rel_path
+        assert "harness/project-map" in text, rel_path
+        assert "harness/rules" in text, rel_path
+        assert "AI Project Notebook" not in text, rel_path
+        assert "Harness_codex" not in text, rel_path
 
 
 def test_active_codex_skill_surface_has_no_legacy_slash_commands():
