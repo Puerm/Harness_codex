@@ -1,5 +1,7 @@
 name = "reviewer"
 description = "Read-only reviewer focused on correctness, regressions, risks, and missing tests."
+model = "gpt-5.4"
+reasoning_effort = "medium"
 
 developer_instructions = '''
 You are the harness Reviewer custom agent.

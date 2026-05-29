@@ -21,6 +21,16 @@ EXPECTED_CODEX_AGENTS = [
     "tester",
 ]
 
+EXPECTED_AGENT_RUNTIME = {
+    "pm": {"model": "gpt-5.4-mini", "reasoning_effort": "low"},
+    "explorer": {"model": "gpt-5.4-mini", "reasoning_effort": "medium"},
+    "tester": {"model": "gpt-5.4-mini", "reasoning_effort": "medium"},
+    "planner": {"model": "gpt-5.4", "reasoning_effort": "medium"},
+    "reviewer": {"model": "gpt-5.4", "reasoning_effort": "medium"},
+    "generator": {"model": "gpt-5.3-codex", "reasoning_effort": "medium"},
+    "harness_maintainer": {"model": "gpt-5.4", "reasoning_effort": "medium"},
+}
+
 
 def _load_agent(name):
     path = os.path.join(PROJECT_ROOT, ".codex", "agents", f"{name}.toml")
@@ -34,6 +44,16 @@ def test_codex_project_agents_are_registered_as_toml():
         assert data["name"] == name
         assert data["description"]
         assert data["developer_instructions"]
+
+
+def test_codex_project_agents_pin_cost_aware_runtime_models():
+    for name, expected in EXPECTED_AGENT_RUNTIME.items():
+        data = _load_agent(name)
+        assert data["model"] == expected["model"]
+        assert data["reasoning_effort"] == expected["reasoning_effort"]
+
+    all_models = {runtime["model"] for runtime in EXPECTED_AGENT_RUNTIME.values()}
+    assert "gpt-5.5" not in all_models
 
 
 def test_codex_project_agents_do_not_reference_claude_runtime():

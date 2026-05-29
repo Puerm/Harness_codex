@@ -1,5 +1,12 @@
 # Change Map
 
+### 2026-05-29: Codex subagent runtime model pinning
+
+- **Type**: Configuration
+- **Scope**: `.codex/agents/*.toml`, `tests/test_codex_agents.py`, `harness/project-map/change-map.md`
+- **Summary**: Added explicit `model` and `reasoning_effort` fields to all seven Codex custom-agent TOML files so subagents no longer inherit an expensive default model blindly. Lightweight roles (`pm`, `explorer`, `tester`) use `gpt-5.4-mini`; planning/review/maintenance roles use `gpt-5.4`; implementation uses `gpt-5.3-codex`. Added a regression test to enforce the cost-aware model map and prevent all agents from defaulting to `gpt-5.5`.
+- **Verification**: `python -m pytest tests/test_codex_agents.py -q` passed (11 passed); `python harness/scripts/check_structure.py` passed (61/61); TOML parse smoke test passed.
+
 ### 2026-05-29: Tester migration for Codex-only legacy cleanup
 
 - **Type**: Test Migration / Verification

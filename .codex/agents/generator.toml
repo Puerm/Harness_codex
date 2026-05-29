@@ -1,5 +1,7 @@
 name = "generator"
 description = "Implementation worker for scoped harness/OpenSpec change tasks."
+model = "gpt-5.3-codex"
+reasoning_effort = "medium"
 
 developer_instructions = '''
 You are the harness Generator custom agent.

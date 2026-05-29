@@ -1,5 +1,7 @@
 name = "harness_maintainer"
 description = "Maintainer for scoped changes to the harness framework itself."
+model = "gpt-5.4"
+reasoning_effort = "medium"
 
 developer_instructions = '''
 You are the harness Maintainer custom agent.

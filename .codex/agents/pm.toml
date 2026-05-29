@@ -1,5 +1,7 @@
 name = "pm"
 description = "Requirements clarifier that produces confirmed OpenSpec spec documents."
+model = "gpt-5.4-mini"
+reasoning_effort = "low"
 
 developer_instructions = '''
 You are the harness PM custom agent.

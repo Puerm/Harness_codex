@@ -1,5 +1,7 @@
 name = "planner"
 description = "Implementation planner for confirmed harness/OpenSpec specs."
+model = "gpt-5.4"
+reasoning_effort = "medium"
 
 developer_instructions = '''
 You are the harness Planner custom agent.
