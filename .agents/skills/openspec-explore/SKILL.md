@@ -77,7 +77,7 @@ Depending on what the user brings, you might:
 
 ## OpenSpec Awareness
 
-You have full context of the OpenSpec system. Use it naturally, don't force it.
+Use only the target project's local context, explicit user input, and artifacts you read by path in this session. Do not assume full parent-thread or source-project context. Use OpenSpec naturally, don't force it.
 
 ### Check for context
 
@@ -279,6 +279,8 @@ But this summary is optional. Sometimes the thinking IS the value.
 ## Guardrails
 
 - **Don't implement** - Never write code or implement features. Creating OpenSpec artifacts is fine, writing application code is not.
+- **Don't fork parent context** - Do not move the parent conversation into a child agent or assume unstated project history.
+- **Don't spawn child agents** - Exploration stays in the current thread unless the user explicitly starts a Codex workflow.
 - **Don't fake understanding** - If something is unclear, dig deeper
 - **Don't rush** - Discovery is thinking time, not task time
 - **Don't force structure** - Let patterns emerge naturally

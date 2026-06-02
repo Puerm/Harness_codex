@@ -74,6 +74,20 @@ def test_codex_project_agents_default_to_chinese_outputs():
         assert "required workflow markers unchanged" in instructions
 
 
+def test_codex_stage_agents_define_native_handoff_boundaries():
+    required_tokens = [
+        "Codex stage-agent boundary:",
+        "Do not spawn child agents",
+        "Codex handoff packet",
+        "Do not rely on the full parent conversation context",
+        "Return only a concise summary after writing the output artifact",
+    ]
+    for name in EXPECTED_CODEX_AGENTS:
+        instructions = _load_agent(name)["developer_instructions"]
+        for token in required_tokens:
+            assert token in instructions, f"{name} missing Codex boundary token {token}"
+
+
 def test_pm_agent_requires_discussion_before_writing_spec():
     instructions = _load_agent("pm")["developer_instructions"]
     assert "Do not write or overwrite a spec on the first turn" in instructions
@@ -145,6 +159,23 @@ def test_codex_agent_runtime_config_exists():
     assert data["agents"]["max_depth"] >= 1
 
 
+def test_codex_workflow_rules_define_native_lifecycle():
+    path = os.path.join(PROJECT_ROOT, "harness", "rules", "workflow-rules.md")
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+
+    required_tokens = [
+        "Codex handoff packet",
+        "父线程完整对话上下文",
+        "复用或恢复",
+        "不得 spawn child agents",
+        "关闭或释放",
+        "agent thread limit reached",
+    ]
+    for token in required_tokens:
+        assert token in text
+
+
 def test_codex_workflow_skills_reference_codex_agent_registry():
     skill_paths = [
         ".agents/skills/source-command-pm-discuss/SKILL.md",
@@ -158,6 +189,27 @@ def test_codex_workflow_skills_reference_codex_agent_registry():
             text = f.read()
         assert ".codex/agents/" in text
         assert ".Codex/agents/" not in text
+
+
+def test_codex_workflow_skills_use_native_handoff_packets():
+    skill_paths = [
+        ".agents/skills/source-command-pm-discuss/SKILL.md",
+        ".agents/skills/source-command-workflow-full-cycle/SKILL.md",
+        ".agents/skills/source-command-workflow-implement/SKILL.md",
+        ".agents/skills/source-command-workflow-quick-fix/SKILL.md",
+        ".agents/skills/source-command-workflow-review-fix/SKILL.md",
+    ]
+    required_tokens = [
+        "Codex handoff packet",
+        "Do not fork the full parent conversation context",
+        "must not spawn child agents",
+    ]
+    for rel_path in skill_paths:
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        for token in required_tokens:
+            assert token in text, f"{rel_path} missing {token}"
+        assert "Close" in text or "Close completed stage agents" in text
 
 
 def test_codex_command_mirrors_are_codex_native():
@@ -178,6 +230,98 @@ def test_codex_command_mirrors_are_codex_native():
         assert "." + "claude/agents/" not in text
         if "/workflow/" in rel_path or "/pm/" in rel_path:
             assert ".codex/agents/" in text
+
+
+def test_codex_workflow_commands_use_native_handoff_packets():
+    command_paths = [
+        ".codex/commands/pm/discuss.md",
+        ".codex/commands/workflow/full-cycle.md",
+        ".codex/commands/workflow/implement.md",
+        ".codex/commands/workflow/quick-fix.md",
+        ".codex/commands/workflow/review-fix.md",
+    ]
+    required_tokens = [
+        "Codex handoff packet",
+        "Do not fork the full parent conversation context",
+        "must not spawn child agents",
+    ]
+    for rel_path in command_paths:
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        for token in required_tokens:
+            assert token in text, f"{rel_path} missing {token}"
+        assert "Close" in text or "Close completed stage agents" in text
+
+
+def test_canonical_workflows_use_codex_handoff_lifecycle():
+    workflow_paths = [
+        "harness/workflow/README.md",
+        "harness/workflow/full-cycle.md",
+        "harness/workflow/implement.md",
+        "harness/workflow/quick-fix.md",
+        "harness/workflow/review-fix.md",
+    ]
+    required_tokens = [
+        "handoff_contract",
+        "Codex handoff packet",
+        "fork 父线程完整对话",
+        "spawn child agents",
+        "close/release",
+    ]
+    for rel_path in workflow_paths:
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        for token in required_tokens:
+            assert token in text, f"{rel_path} missing {token}"
+
+
+def test_opsx_commands_preserve_codex_boundaries():
+    expectations = {
+        ".codex/commands/opsx/apply.md": [
+            "Codex handoff packet",
+            "Do not fork the full parent conversation context",
+            "Stage agents must not spawn child agents",
+        ],
+        ".codex/commands/opsx/propose.md": [
+            "main-thread artifact quick path",
+            "Do not spawn stage agents during propose",
+            "Do not implement application code",
+        ],
+        ".codex/commands/opsx/explore.md": [
+            "Do not assume full parent-thread or source-project context",
+            "Do not fork full parent conversation context",
+            "Do not spawn child agents",
+        ],
+        ".codex/commands/opsx/archive.md": [
+            "Codex handoff packet",
+            "harness_maintainer",
+            "Do not spawn generic child agents",
+        ],
+    }
+    for rel_path, tokens in expectations.items():
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        for token in tokens:
+            assert token in text, f"{rel_path} missing {token}"
+
+
+def test_workflow_finish_is_orchestrator_owned_maintenance():
+    paths = [
+        ".codex/commands/workflow/full-cycle.md",
+        ".codex/commands/workflow/implement.md",
+        ".codex/commands/workflow/quick-fix.md",
+        ".codex/commands/workflow/review-fix.md",
+        ".agents/skills/source-command-workflow-full-cycle/SKILL.md",
+        ".agents/skills/source-command-workflow-implement/SKILL.md",
+        ".agents/skills/source-command-workflow-quick-fix/SKILL.md",
+        ".agents/skills/source-command-workflow-review-fix/SKILL.md",
+    ]
+    for rel_path in paths:
+        with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
+            text = f.read()
+        assert "orchestrator-owned maintenance" in text, rel_path
+        assert "harness_maintainer" in text, rel_path
+        assert "Codex handoff packet" in text, rel_path
 
 
 def test_command_mirrors_and_workflows_use_target_local_boundaries():
@@ -213,6 +357,7 @@ def test_active_codex_skill_surface_has_no_legacy_slash_commands():
         ".agents/skills/source-command-opsx-archive/SKILL.md",
         ".agents/skills/source-command-opsx-explore/SKILL.md",
         ".agents/skills/source-command-opsx-propose/SKILL.md",
+        ".agents/skills/openspec-archive-change/SKILL.md",
         ".agents/skills/openspec-apply-change/SKILL.md",
         ".agents/skills/openspec-explore/SKILL.md",
         ".agents/skills/openspec-propose/SKILL.md",
@@ -223,6 +368,10 @@ def test_active_codex_skill_surface_has_no_legacy_slash_commands():
         "/" + "workflow:",
         "/" + "pm:",
         "/" + "opsx:",
+        "subagent_type",
+        "general-purpose",
+        "You have full context",
+        "prefer making reasonable decisions",
     ]
     for rel_path in skill_paths:
         with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:

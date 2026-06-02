@@ -25,7 +25,10 @@ Use the project custom agents from `.codex/agents/*.toml` when available:
 
 - Use `.codex/agents/*.toml` as the Codex workflow role contracts.
 - Do not route Codex stages through `.agents/agents/*.md`.
-- Each delegated stage gets only the current stage id, input paths, output path, and bounded task.
+- Each delegated stage gets only a `Codex handoff packet`: current stage id, role name, target project path, input paths, output path, and bounded task.
+- Do not fork the full parent conversation context into stage agents.
+- Stage agents must not spawn child agents, route sibling stages, or continue the workflow.
+- Close completed stage agents when no later `pause`, `loop_back`, or same-role reuse can target them.
 - Detailed work goes into `openspec/changes/{topic}/`; the main thread keeps only summaries.
 
 ## Execution
@@ -38,5 +41,7 @@ Use the project custom agents from `.codex/agents/*.toml` when available:
 
 ## Finish
 
+- Treat rule evolution and self-diagnosis as orchestrator-owned maintenance, not stage-agent responsibility.
 - Run `python harness/scripts/generate_rule_evolution.py`.
 - Run `python harness/scripts/diagnose_and_fix.py`.
+- If maintenance becomes broad or requires file edits, route it to `harness_maintainer` with a bounded `Codex handoff packet`.

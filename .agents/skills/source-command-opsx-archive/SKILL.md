@@ -63,7 +63,7 @@ Archive a completed change in the experimental workflow.
    - If changes needed: "Sync now (recommended)", "Archive without syncing"
    - If already synced: "Archive now", "Sync anyway", "Cancel"
 
-   If user chooses sync, use Task tool (subagent_type: "general-purpose", prompt: "Use Skill tool to invoke openspec-sync-specs for change '<name>'. Delta spec analysis: <include the analyzed delta spec summary>"). Proceed to archive regardless of choice.
+   If user chooses sync, run the sync in the main thread using the available OpenSpec sync instructions, or hand it to `.codex/agents/harness_maintainer.toml` with a bounded `Codex handoff packet` containing the change name, target project path, delta spec paths, and the analyzed delta summary. Do not use a generic subagent. Proceed to archive after the sync attempt or the user's explicit skip choice.
 
 5. **Perform the archive**
 
@@ -157,5 +157,5 @@ Target archive directory already exists.
 - Don't block archive on warnings - just inform and confirm
 - Preserve .openspec.yaml when moving to archive (it moves with the directory)
 - Show clear summary of what happened
-- If sync is requested, use the Skill tool to invoke `openspec-sync-specs` (agent-driven)
+- If sync is requested, keep it main-thread owned or use the `harness_maintainer` Codex role with a bounded handoff packet; do not spawn a generic child agent.
 - If delta specs exist, always run the sync assessment and show the combined summary before prompting

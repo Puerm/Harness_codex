@@ -317,7 +317,12 @@ init_project.py
     └── openspec/changes/{topic}/阶段产物
         │
         └── Codex 子 Agent
+            ├── 接收 Codex handoff packet（stage.id / role / target path / input paths / output path / bounded task）
+            ├── 不 fork 父线程完整对话，不读取未显式传入的跨阶段历史
             ├── 只读取目标项目本地上下文和显式输入产物
+            ├── 不 spawn child agents，不路由兄弟阶段
             ├── 缺失上下文 → 待确认 / 风险 / 阻塞
+            ├── 写入阶段产物并返回摘要
+            ├── 编排器按 pause / loop_back / 同角色复用决定 resume 或 close
             └── 禁止用来源 harness 仓库历史、来源 project-map、来源规则或反馈日志补全目标事实
 ```

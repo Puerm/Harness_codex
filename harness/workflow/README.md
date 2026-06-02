@@ -12,15 +12,16 @@ Agent 工作流编排定义。每个工作流文件的 YAML frontmatter 定义�
 │  主会话 (轻量编排器)                        │
 │                                            │
 │  持有: 工作流 YAML stages                   │
-│  不加载: 任何 agent 定义文件                 │
+│  不转发: agent 定义全文或父线程完整上下文     │
 │                                            │
 │  循环每个 stage:                            │
 │    1. 检查 condition，不满足则跳过           │
-│    2. 调用 Codex custom agent              │
-│       prompt=简短任务描述)                   │
-│    3. 收回 ≤200 字的结果摘要                │
-│    4. 若 pause=true，暂停等用户确认          │
-│    5. 检查 on_blocked，按需触发回环          │
+│    2. 发送 Codex handoff packet             │
+│    3. 复用/恢复同角色 agent 或新建隔离线程    │
+│    4. 收回 ≤200 字的结果摘要                │
+│    5. 若 pause=true，暂停等用户确认          │
+│    6. 检查 on_blocked，按需触发回环          │
+│    7. 不再会被回环命中的 agent 要关闭/释放    │
 └───────────────────────────────────────────┘
        │          │          │
        ▼          ▼          ▼
@@ -38,10 +39,13 @@ Agent 工作流编排定义。每个工作流文件的 YAML frontmatter 定义�
 
 ## 核心原则
 
-- **编排与执行分离**：主会话只做编排（spawn Agent），不亲自执行 agent 的工作
-- **独立上下文**：每个子 Agent 在自己的上下文窗口里运行，不共享主会话上下文
+- **编排与执行分离**：主会话只做编排（invoke/resume Agent），不亲自执行 agent 的工作
+- **Codex handoff packet**：每个阶段只接收 `stage.id`、角色名、目标项目路径、输入路径、输出路径、一个具体任务和必要回环规则
+- **独立上下文**：每个子 Agent 在自己的上下文窗口里运行，不共享主会话上下文，也不得 fork 父线程完整对话
 - **文件交接**：子 Agent 之间通过文件系统传递产物（前一个写文件，后一个读文件）
 - **返回摘要**：子 Agent 只向编排器返回 ≤200 字的结果摘要，不泄漏完整思考过程
+- **生命周期管理**：同角色 agent 优先 reuse/resume；阶段结束后若不再可能被 `pause`、`loop_back` 或同角色复用命中，应 close/release
+- **无二级编排**：阶段 agent 不 spawn child agents，不路由兄弟阶段，不继续执行后续 workflow
 - **条件回环**：编排器检查产出物的阻塞标记，按需将流程路由回上游阶段（Explorer 阻塞 → Planner；Tester 阻塞 → Generator），回环最多 2 次
 
 ## 工作流文件格式
@@ -49,6 +53,13 @@ Agent 工作流编排定义。每个工作流文件的 YAML frontmatter 定义�
 每个工作流文件的 YAML frontmatter 定义阶段序列：
 
 ```yaml
+handoff_contract:
+  target_project_path: required
+  bounded_task: required
+  return_contract: summary_and_output_paths_only
+  lifecycle: reuse_or_resume_same_role_then_close_when_unreachable
+  context_policy: no_full_parent_context_fork
+  loop_marker_source: first_output_section_only
 stages:
   - id: planner          # 阶段标识
     agent: planner        # 对应 .codex/agents/{agent}.toml
@@ -64,7 +75,7 @@ stages:
     loop_back: explorer   # (可选) 回环完成后回到的阶段 id
 ```
 
-动态变量 `{topic}` 由用户在命令中提供，编排器在构造 prompt 前替换。
+动态变量 `{topic}` 由用户在命令中提供，编排器在构造 handoff packet 前替换。
 
 ## 当前工作流
 

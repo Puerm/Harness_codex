@@ -30,5 +30,9 @@ If the current Codex surface cannot invoke the custom agent directly, perform th
 ## Constraints
 
 - Use `.codex/agents/pm.toml` as the Codex PM role contract when delegation is available.
+- If PM delegation is used, send only a `Codex handoff packet` with topic, target project path, relevant input paths, output path, and the next requirements task.
+- Do not fork the full parent conversation context into the PM agent.
+- The PM agent must not spawn child agents, plan implementation, route sibling stages, or continue the workflow.
+- Close the PM agent after the confirmed spec is written and summarized unless the current discussion still needs resume.
 - Do not plan implementation, write code, or write tests during PM discussion.
 - Do not proceed to Planner until the user confirms the spec.

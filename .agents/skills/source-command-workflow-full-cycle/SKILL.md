@@ -22,11 +22,19 @@ Use those custom agents when the current Codex surface can invoke them. If custo
 
 ## Rules
 
+- Read `harness/rules/workflow-rules.md` before orchestration and obey its Codex custom-agent workflow rules.
 - PM discussion stays in the main thread until the user confirms the spec.
 - Planner, Explorer, Generator, Reviewer, and Tester should use Codex custom agents when available.
 - Use `.codex/agents/*.toml` as the Codex workflow role contracts.
+- Run stages strictly in the order declared by `harness/workflow/full-cycle.md`; do not parallelize sequential stages for speed.
+- Reuse or resume an existing same-role agent in the current session before spawning a new one.
+- Stop at every `pause = true` stage and wait for user confirmation.
+- If custom-agent invocation is unavailable, read `.codex/agents/{role}.toml`, execute that role contract as a clearly stated fallback, and record the limitation.
 - Do not route Codex stages through `.agents/agents/*.md`; Codex custom agents live in `.codex/agents/*.toml`.
-- Each delegated stage gets a bounded prompt with stage id, input paths, output path, and one concrete task.
+- Each delegated stage gets a `Codex handoff packet` with stage id, role name, target project path, input paths, output path, and one concrete task.
+- Do not fork the full parent conversation context into stage agents.
+- Stage agents must not spawn child agents, route sibling stages, or continue the workflow.
+- Close completed stage agents when no later `pause`, `loop_back`, or same-role reuse can target them.
 - Each stage writes detailed output to `openspec/changes/{topic}/` and returns only a short summary.
 
 ## Execution
@@ -40,7 +48,7 @@ Use those custom agents when the current Codex surface can invoke them. If custo
    - substitute `{topic}`
    - skip unmet `condition`
    - invoke the matching Codex custom agent when available
-   - pass only input paths, output path, stage id, and the bounded task
+   - pass only the Codex handoff packet
    - keep only the returned summary in the main thread
    - stop for user confirmation when `pause = true`
 6. Follow `on_blocked` loop rules from `harness/workflow/full-cycle.md`.
@@ -48,5 +56,7 @@ Use those custom agents when the current Codex surface can invoke them. If custo
 ## Finish
 
 - Summarize stage outputs.
+- Treat rule evolution and self-diagnosis as orchestrator-owned maintenance, not stage-agent responsibility.
 - Run `python harness/scripts/generate_rule_evolution.py`.
 - Run `python harness/scripts/diagnose_and_fix.py`.
+- If maintenance becomes broad or requires file edits, route it to `harness_maintainer` with a bounded `Codex handoff packet`.

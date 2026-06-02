@@ -49,9 +49,9 @@ Implement tasks from an OpenSpec change.
    - If `state: "all_done"`: congratulate, suggest archive
    - Otherwise: proceed to implementation
 
-4. **Read context files**
+4. **Read context files as bounded inputs**
 
-   Read every file path listed under `contextFiles` from the apply instructions output.
+   Read only the file paths needed to classify the next pending task and validate local preconditions. When routing to a Codex stage agent, pass file paths instead of copied file contents.
    The files depend on the schema being used:
    - **spec-driven**: proposal, specs, design, tasks
    - Other schemas: follow the contextFiles from CLI output
@@ -64,13 +64,17 @@ Implement tasks from an OpenSpec change.
    - Remaining tasks overview
    - Dynamic instruction from CLI
 
-6. **Implement tasks (loop until done or blocked)**
+6. **Implement tasks through Codex stage boundaries (loop until done or blocked)**
 
    For each pending task:
    - Show which task is being worked on
-   - Make the code changes required
-   - Keep changes minimal and focused
-   - Mark task complete in the tasks file: `- [ ]` → `- [x]`
+   - Classify whether it belongs to Planner, Explorer, Generator, Reviewer, or Tester responsibility
+   - Send the matching role a bounded `Codex handoff packet`: change name, task id, role name, target project path, relevant input paths, output path, and one concrete task
+   - Do not fork the full parent conversation context into the stage agent
+   - Reuse or resume same-role agents when possible
+   - Keep only the stage summary in the main thread
+   - Mark task complete in the tasks file: `- [ ]` → `- [x]` only after the stage artifact and validation prove completion
+   - Close completed stage agents when no later task or loop can target them
    - Continue to next task
 
    **Pause if:**
@@ -147,6 +151,8 @@ What would you like to do?
 - Update task checkbox immediately after completing each task
 - Pause on errors, blockers, or unclear requirements - don't guess
 - Use contextFiles from CLI output, don't assume specific file names
+- Stage agents must not spawn child agents, route sibling tasks, or continue the workflow
+- If custom-agent invocation is unavailable, use the matching `.codex/agents/{role}.toml` contract as an explicit fallback and record the limitation
 
 **Fluid Workflow Integration**
 

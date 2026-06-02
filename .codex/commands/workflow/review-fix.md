@@ -33,7 +33,9 @@ Use `.codex/agents/*.toml` role contracts for all Codex stages.
 
 ## Orchestration
 
-Read `harness/workflow/review-fix.md` frontmatter, skip unmet `condition` stages, and invoke Codex custom agents with bounded file-path-only context.
+Read `harness/workflow/review-fix.md` frontmatter, skip unmet `condition` stages, and invoke Codex custom agents with a `Codex handoff packet`: stage id, role name, target project path, input paths, output path, and one bounded task.
+
+Do not fork the full parent conversation context into stage agents. Reuse or resume an existing same-role agent when possible. Stage agents must not spawn child agents or route sibling stages. Close completed stage agents when no later `pause`, `loop_back`, or same-role reuse can target them.
 
 Initialize workflow state:
 
@@ -47,4 +49,4 @@ If `test-report.md` contains `结论: 阻塞`, route to `generator-test-fix`, th
 
 ## Finish
 
-Run `python harness/scripts/generate_rule_evolution.py`, then `python harness/scripts/diagnose_and_fix.py`.
+The final rule-evolution and self-diagnosis checks are orchestrator-owned maintenance, not a stage-agent responsibility. Run `python harness/scripts/generate_rule_evolution.py`, then `python harness/scripts/diagnose_and_fix.py`; if this maintenance becomes broad or requires file edits, route it to `harness_maintainer` with a bounded `Codex handoff packet`.

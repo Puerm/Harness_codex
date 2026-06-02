@@ -18,6 +18,8 @@ I'll create a change with artifacts:
 
 When ready to implement, run `opsx-apply`.
 
+This is a main-thread artifact quick path, not a multi-agent implementation workflow. Do not spawn stage agents during propose. If the request is broad or ambiguous, clarify and confirm scope before writing spec-like artifacts; after artifacts are ready, implementation must enter `opsx-apply` or the appropriate Codex workflow.
+
 ---
 
 **Input**: The argument after `opsx-propose` is the change name (kebab-case), OR a description of what the user wants to build.
@@ -105,6 +107,7 @@ After completing all artifacts, summarize:
 **Guardrails**
 - Create ALL artifacts needed for implementation (as defined by schema's `apply.requires`)
 - Always read dependency artifacts before creating a new one
-- If context is critically unclear, ask the user - but prefer making reasonable decisions to keep momentum
+- If context is critically unclear, ask the user and do not fill requirement gaps from assumptions
+- Do not implement application code or continue into Planner, Generator, Tester, or workflow stages until the user explicitly starts apply/implementation
 - If a change with that name already exists, ask if user wants to continue it or create a new one
 - Verify each artifact file exists after writing before proceeding to next

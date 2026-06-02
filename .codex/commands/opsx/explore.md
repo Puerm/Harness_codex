@@ -18,10 +18,12 @@ Enter exploration mode. This is for thinking, investigation, and requirement cla
 
 ## OpenSpec Awareness
 
-At the start, check active work with `openspec list --json` when useful. If the user references a change, read its relevant artifacts before discussing details.
+Use only the target project's local context, explicit user input, and artifacts you read by path in this session. Do not assume full parent-thread or source-project context. At the start, check active work with `openspec list --json` when useful. If the user references a change, read its relevant artifacts before discussing details.
 
 ## Guardrails
 
 - Do not write application code or implement features.
+- Do not fork full parent conversation context into a child agent.
+- Do not spawn child agents; exploration stays in the current thread unless the user explicitly starts a Codex workflow.
 - Do not force the user into a proposal.
 - Do not auto-capture decisions; offer first.

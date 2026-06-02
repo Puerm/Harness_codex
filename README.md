@@ -18,6 +18,34 @@ This repository registers the harness roles as Codex custom agents:
 `.agents/skills/` contains Codex skill entrypoints. It is not the custom-agent registry.
 If a Codex session was already open before these files were added, restart or refresh the session so the custom-agent registry is reloaded.
 
+Codex workflow orchestration is main-thread led:
+
+- the main thread stays as the lightweight orchestrator;
+- each stage receives a small `Codex handoff packet` rather than the full parent conversation;
+- same-role agents are reused or resumed when possible and closed when no later loop can target them;
+- stage agents write detailed artifacts under `openspec/changes/{topic}/` and return only concise summaries;
+- stage agents do not spawn child agents or route sibling stages.
+
+## 启动 Codex 多 Agent 工作流
+
+在 Codex 对话中直接输入工作流请求即可启动。`<topic>` 建议使用 kebab-case，例如 `add-note-search`。
+
+```text
+运行 workflow-full-cycle <topic>：<你要实现的功能>
+```
+
+常用入口：
+
+| 入口 | 适用场景 |
+| ---- | ---- |
+| `workflow-full-cycle <topic>` | 新功能，从 PM 需求讨论开始，走完整 PM → Planner → Explorer → Generator → Reviewer → Tester 流程 |
+| `workflow-implement <topic>` | 已有 `openspec/specs/{topic}.md` 和 `openspec/changes/{topic}/plan.md`，直接进入实现工作流 |
+| `workflow-quick-fix <描述>` | 小 bug、小文案、配置或窄范围修改 |
+| `workflow-review-fix <topic>` | 已有 `openspec/changes/{topic}/review.md`，按 Reviewer 分类自动分流修复 |
+| `pm-discuss <topic>` | 只做需求讨论并产出 spec，不进入实现 |
+
+启动后主线程会作为轻量编排器：PM 先澄清需求并等待你确认 spec；`pause = true` 的 Planner/Reviewer 阶段也会停下来等你确认。若当前 Codex 会话没有热加载 `.codex/agents/*.toml`，编排器会读取同一份 agent 契约并显式 fallback 执行；刷新或重启 Codex 会话后，项目 custom agents 更可能被原生识别。
+
 面向 AI 辅助开发的项目理解与 Harness 反馈工作台。
 
 **核心能力：** 项目分析（渐进式披露 + LLM 三维度分析）→ Agent 工作流编排 → 反馈信号收集 → 规则演化 → **框架自我升级**（自动检测→诊断→修复→沙盒验证）→ **Harness 框架通用化**（语言无关，可部署到非 Python 项目）。

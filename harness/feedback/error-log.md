@@ -44,6 +44,14 @@
 ## 格式
 
 ```
+
+### 2026-05-29 - full-cycle PM 阶段越界先写 spec
+
+- **Phenomenon**: 在用户要求使用 `full-cycle` 工作流实现“项目个性化分析和个性化部署”后，未先完成 PM 讨论与用户确认，直接创建了 `openspec/specs/personalized-analysis-deployment.md`。
+- **Trigger**: 将“进入 full-cycle”误执行为“先产出 spec”，没有严格遵守 PM 阶段需要先讨论再落文档的规则。
+- **Root Cause**: 编排时把 workflow skill 的执行步骤放在了 PM 确认之前，错误地把“spec 路径已知”当成了“可以直接写 spec”。
+- **Resolution**: 已删除未确认的 spec 文件，回退到需求讨论阶段；后续只有在用户明确确认后才写入 spec。
+- **Related Rules**: `harness/rules/workflow-rules.md` 第 7、8 条
 ### YYYY-MM-DD HH:MM — 错误简述
 
 - **现象**: 发生了什么

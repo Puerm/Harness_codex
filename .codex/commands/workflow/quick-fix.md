@@ -15,9 +15,11 @@ Prefer full-cycle when the request is a new feature, changes more than three fil
 
 ## Orchestration
 
-Read `harness/workflow/quick-fix.md` frontmatter and route Codex custom agents from `.codex/agents/*.toml`.
+Read `harness/workflow/quick-fix.md` frontmatter and route Codex custom agents from `.codex/agents/*.toml` with a `Codex handoff packet`: stage id, role name, target project path, input paths or original user input, output path, and one bounded task.
 
 Quick-fix has no planned pause point. Pass `{user_input}` as the original user problem description. If Explorer reports a blocking issue, stop and report it to the user because quick-fix has no Planner stage.
+
+Do not fork the full parent conversation context into stage agents. Reuse or resume an existing same-role agent when possible. Stage agents must not spawn child agents or route sibling stages. Close completed stage agents when no later `loop_back` or same-role reuse can target them.
 
 Initialize workflow state:
 
@@ -37,4 +39,4 @@ If `test-report.md` contains `结论: 阻塞`, route to `generator-fix`, then ba
 
 ## Finish
 
-Run `python harness/scripts/generate_rule_evolution.py`, then `python harness/scripts/diagnose_and_fix.py`.
+The final rule-evolution and self-diagnosis checks are orchestrator-owned maintenance, not a stage-agent responsibility. Run `python harness/scripts/generate_rule_evolution.py`, then `python harness/scripts/diagnose_and_fix.py`; if this maintenance becomes broad or requires file edits, route it to `harness_maintainer` with a bounded `Codex handoff packet`.

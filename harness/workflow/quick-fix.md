@@ -1,6 +1,13 @@
 ---
 name: quick-fix
 description: 快速修复 — Explorer → Generator → Tester
+handoff_contract:
+  target_project_path: required
+  bounded_task: required
+  return_contract: summary_and_output_paths_only
+  lifecycle: reuse_or_resume_same_role_then_close_when_unreachable
+  context_policy: no_full_parent_context_fork
+  loop_marker_source: first_output_section_only
 stages:
   - id: explorer
     agent: explorer
@@ -50,6 +57,8 @@ stages:
 ## Orchestrator 执行指令
 
 按 frontmatter `stages` 逐阶段调用 `.codex/agents/*.toml` 中的 Codex custom agent。Quick-fix 不设暂停点，全程自动推进。`{user_input}` 直接传递用户原始问题描述。详细循环逻辑见 `full-cycle.md`。
+
+每个阶段使用 `full-cycle.md` 定义的 Codex handoff packet：不 fork 父线程完整对话，优先 reuse/resume 同角色 agent，阶段 agent 不 spawn child agents，阶段不再可能被回环或复用命中时 close/release。
 
 ## 本地上下文边界
 

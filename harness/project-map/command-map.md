@@ -6,6 +6,7 @@ Codex project-level custom agents are registered under `.codex/agents/*.toml`.
 The active harness roles are `pm`, `planner`, `explorer`, `generator`, `reviewer`, `tester`, and `harness_maintainer`.
 Codex OPSX, PM, and workflow command mirrors live under `.codex/commands/`.
 Codex skill entrypoints remain under `.agents/skills/`.
+Workflow stages are handed off with a bounded `Codex handoff packet`; the main thread remains the orchestrator, does not fork the full parent conversation into stage agents, reuses/resumes same-role agents when possible, and closes completed stage agents when no later loop can target them.
 
 所有可执行命令索引。
 

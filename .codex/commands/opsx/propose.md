@@ -9,6 +9,8 @@ tags: [workflow, artifacts, experimental, codex]
 
 Create a new OpenSpec change and generate the artifacts required before implementation.
 
+This is a main-thread artifact quick path, not a multi-agent implementation workflow. Do not spawn stage agents during propose. If the request is broad or ambiguous, clarify and confirm scope before writing spec-like artifacts; after artifacts are ready, implementation must enter `opsx-apply` or the appropriate Codex workflow.
+
 ## Input
 
 The user provides a kebab-case change name or a natural-language description. If missing, ask what they want to build or fix, then derive a kebab-case name.
@@ -31,5 +33,7 @@ Summarize the change name, artifact locations, and implementation readiness. Sug
 
 - Do not proceed without understanding the requested change.
 - Do not implement application code.
+- Do not plan or execute implementation beyond the artifact templates required by OpenSpec.
+- Do not continue into Planner, Generator, Tester, or workflow stages until the user explicitly starts apply/implementation.
 - Verify each artifact exists before moving to the next.
 - If a change already exists, ask whether to continue it or create a new one.

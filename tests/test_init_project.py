@@ -357,6 +357,37 @@ def test_init_deployed_harness_rules_templates_filled():
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def test_init_deploys_workflow_rules_with_codex_orchestration_guardrails():
+    tmpdir = tempfile.mkdtemp()
+    try:
+        result = run_init(tmpdir)
+        assert result.returncode == 0, result.stderr
+
+        rules_dir = os.path.join(tmpdir, "harness", "rules")
+        expected_rules = [
+            "coding-rules.md",
+            "data-safety-rules.md",
+            "workflow-rules.md",
+        ]
+        for filename in expected_rules:
+            assert os.path.isfile(os.path.join(rules_dir, filename))
+
+        workflow_rules = os.path.join(rules_dir, "workflow-rules.md")
+        with open(workflow_rules, "r", encoding="utf-8") as f:
+            content = f.read()
+        assert "Codex custom-agent 工作流编排" in content
+        assert "PM -> Planner -> Explorer -> Generator -> Reviewer -> Tester" in content
+        assert ".codex/agents/*.toml" in content
+        assert "Codex handoff packet" in content
+        assert "父线程完整对话上下文" in content
+        assert "不得 spawn child agents" in content
+        assert "关闭或释放" in content
+        assert "pause = true" in content
+        assert "agent thread limit reached" in content
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
 def test_init_deployed_codex_agents_templates_filled():
     tmpdir = tempfile.mkdtemp()
     try:

@@ -1,6 +1,13 @@
 ---
 name: review-fix
 description: 审查反馈修复 — 第三类(PM 主会话) → 第二类(Planner) → 第一类(Generator) → Tester
+handoff_contract:
+  target_project_path: required
+  bounded_task: required
+  return_contract: summary_and_output_paths_only
+  lifecycle: reuse_or_resume_same_role_then_close_when_unreachable
+  context_policy: no_full_parent_context_fork
+  loop_marker_source: first_output_section_only
 stages:
   - id: planner-fix
     agent: planner
@@ -46,7 +53,7 @@ stages:
 
 # Review Fix Workflow
 
-审查反馈修复。第三类问题 PM 在主会话处理，第二类/第一类 spawn 子 Agent。
+审查反馈修复。第三类问题 PM 在主会话处理，第二类/第一类 invoke/resume 子 Agent。
 
 ## 阶段 0: 读取审查报告（主会话执行）
 
@@ -61,6 +68,8 @@ stages:
 按 frontmatter `stages` 顺序执行，`condition` 不满足则跳过。
 
 处理优先级: 第二类(planner-fix) → 第一类(generator-fix) → 测试(tester)。
+
+每个阶段使用 `full-cycle.md` 定义的 Codex handoff packet：不 fork 父线程完整对话，优先 reuse/resume 同角色 agent，阶段 agent 不 spawn child agents，阶段不再可能被回环或复用命中时 close/release。
 
 编排循环逻辑同 `full-cycle.md`。
 

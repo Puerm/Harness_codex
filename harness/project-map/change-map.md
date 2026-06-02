@@ -1,5 +1,26 @@
 # Change Map
 
+### 2026-06-02: README 增加 Codex 多 Agent 工作流启动说明
+
+- **类型**: 文档更新
+- **范围**: `README.md`, `harness/project-map/change-map.md`
+- **摘要**: 在 README 的 Codex custom agents 区域补充“启动 Codex 多 Agent 工作流”说明，列出 `workflow-full-cycle`、`workflow-implement`、`workflow-quick-fix`、`workflow-review-fix` 和 `pm-discuss` 的适用场景，并说明 kebab-case topic、确认暂停点和 custom-agent fallback 行为。
+- **验证**: `python harness/scripts/check_structure.py` 通过（62/62）。
+
+### 2026-06-02: Codex-native 多 agent handoff 与生命周期改造
+
+- **类型**: 工作流契约 / Codex 迁移强化
+- **范围**: `.codex/agents/*.toml`, `.codex/commands/{pm,workflow,opsx}/*.md`, `.agents/skills/*`, `harness/workflow/*.md`, `harness/rules/workflow-rules.md`, `README.md`, `harness/project-map/{overview,command-map,data-flow}.md`, `tests/test_codex_agents.py`, `tests/test_init_project.py`
+- **摘要**: 将多 agent 流从泛化子代理调用进一步改造成契合 Codex 的主线程编排模型：所有阶段使用 bounded `Codex handoff packet`，禁止 fork 父线程完整上下文，阶段 agent 不再 spawn child agents 或路由兄弟阶段，编排器优先 reuse/resume 同角色 agent 并在不再可达时 close/release。同步 workflow frontmatter 新增 `handoff_contract`，补齐 command mirror 与 skill 入口；OPSX apply/archive/propose/explore 入口去除 `general-purpose`、`subagent_type` 和 full-context 假设；Finish 阶段明确为 orchestrator-owned maintenance，必要时交给 `harness_maintainer` bounded handoff。
+- **验证**: `python -m py_compile tests/test_codex_agents.py tests/test_init_project.py` 通过；`python harness/scripts/check_structure.py` 通过（62/62）；`python -m pytest tests/test_codex_agents.py tests/test_init_project.py -q` 通过（46 passed，1 cache warning）；`python -m pytest tests/ -q` 通过（415 passed，2 warnings）；`python harness/scripts/generate_rule_evolution.py` 输出无新增重复模式；`python harness/scripts/diagnose_and_fix.py --dry-run` 完成，0 自动修复 / 5 降级输出（既有非阻塞重复模式）。
+
+### 2026-05-29: Codex custom-agent 编排规则固化
+
+- **类型**: 规则更新 / 部署回归
+- **范围**: `harness/rules/workflow-rules.md`, `.agents/skills/source-command-workflow-full-cycle/SKILL.md`, `tests/test_init_project.py`
+- **摘要**: 在 workflow rules 中写死 Codex custom-agent 编排纪律：full-cycle 必须按 `PM -> Planner -> Explorer -> Generator -> Reviewer -> Tester` 顺序执行，`.codex/agents/*.toml` 是角色契约来源，不能为了提速擅自并行顺序阶段，必须复用同职能 agent，`pause = true` 必须等待用户确认，custom-agent 不可用或 `agent thread limit reached` 时必须显式 fallback 并记录限制。同步 full-cycle skill 入口，要求编排前读取 workflow rules。新增 init 回归测试，确保 `init_project.py` 部署到新项目的 `harness/rules/workflow-rules.md` 包含这些 guardrails。
+- **验证**: `python harness/scripts/check_structure.py` 通过（62/62）；`python -m pytest tests/test_init_project.py tests/test_codex_agents.py -q` 通过（39 passed，1 warning）。
+
 ### 2026-05-29: generic-agent-deployment 阻塞修复与通过验证
 
 - **类型**: 修复 / 测试验证

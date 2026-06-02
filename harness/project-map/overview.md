@@ -15,7 +15,7 @@ v1.0 — Harness 框架个性化部署
 ## 核心能力
 
 1. **项目分析** — 渐进式披露 + LLM 三维度分析（架构/用户故事/风险）
-2. **Agent 工作流编排** — PM → Planner ⇄ Explorer → Generator → Reviewer → Generator ⇄ Tester，含双向阻塞回环
+2. **Codex 多 Agent 工作流编排** — 主线程轻量编排 + `Codex handoff packet` + PM → Planner ⇄ Explorer → Generator → Reviewer → Generator ⇄ Tester，含双向阻塞回环、同角色复用/恢复和阶段关闭
 3. **反馈信号收集** — 标准化 FeedbackSignal，跨 workflow 累积，重复模式检测
 4. **规则演化** — 基于反馈信号生成规则调整建议，不自动修改但持续施加影响
 5. **框架自我升级** — LLM 宽上下文根因诊断 → 安全边界双门禁 → git worktree 沙盒验证 → 分层合并/降级输出

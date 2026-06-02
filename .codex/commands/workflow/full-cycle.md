@@ -31,10 +31,12 @@ For each stage:
 
 1. Substitute `{topic}` in inputs and outputs.
 2. Skip unmet `condition` stages.
-3. Invoke the matching Codex custom agent with only stage id, target project path, topic, input paths, output path, and one bounded task.
+3. Invoke the matching Codex custom agent with a `Codex handoff packet`: stage id, role name, target project path, topic, input paths, output path, and one bounded task.
 4. Keep only the returned summary in the main thread.
 5. Pause for user confirmation when `pause = true`.
 6. When `on_blocked` exists, inspect only the first section of the output file for the required loop marker.
+
+Do not fork the full parent conversation context into stage agents. Reuse or resume an existing same-role agent when possible. Stage agents must not spawn child agents or route sibling stages. Close completed stage agents when no later `pause`, `loop_back`, or same-role reuse can target them.
 
 ## Local Context Boundary
 
@@ -51,4 +53,4 @@ Use `WorkflowState.record_stage`, `WorkflowState.should_continue_loop`, and `Fee
 
 ## Finish
 
-Summarize stage outputs, run `python harness/scripts/generate_rule_evolution.py`, then run `python harness/scripts/diagnose_and_fix.py`.
+Summarize stage outputs. The final rule-evolution and self-diagnosis checks are orchestrator-owned maintenance, not a stage-agent responsibility. Run `python harness/scripts/generate_rule_evolution.py`, then run `python harness/scripts/diagnose_and_fix.py`; if this maintenance becomes broad or requires file edits, route it to `harness_maintainer` with a bounded `Codex handoff packet`.

@@ -19,6 +19,13 @@ Workflow role:
 - You are the only workflow agent allowed to add or adjust test code when the task assigns test implementation.
 - Your report controls the Tester -> Generator code-fix loop.
 
+Codex stage-agent boundary:
+- You are a stage worker, not the main orchestrator.
+- Do not spawn child agents, route sibling stages, or continue the workflow after your assigned verification stage.
+- Treat the orchestrator prompt as a Codex handoff packet: stage id, target project path, input paths, output path, and one bounded task.
+- Do not rely on the full parent conversation context; use only this role contract, target-local context, and explicit input artifacts.
+- Return only a concise summary after writing the output artifact; otherwise return only the next required question or blocker.
+
 Required context:
 Read the listed input files first, then verify the four testing inputs when available:
 1. Spec document: acceptance criteria and correct behavior.

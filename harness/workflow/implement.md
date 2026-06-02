@@ -1,6 +1,13 @@
 ---
 name: implement
 description: 执行已有计划 — Explorer → Generator → Reviewer → Tester
+handoff_contract:
+  target_project_path: required
+  bounded_task: required
+  return_contract: summary_and_output_paths_only
+  lifecycle: reuse_or_resume_same_role_then_close_when_unreachable
+  context_policy: no_full_parent_context_fork
+  loop_marker_source: first_output_section_only
 stages:
   - id: explorer
     agent: explorer
@@ -73,7 +80,9 @@ stages:
 
 ## Orchestrator 执行指令
 
-与 full-cycle 相同：按 frontmatter `stages` 逐阶段 spawn 子 Agent，并遵循回环逻辑（Explorer 阻塞 → planner-replan → explorer；Tester 阻塞 → generator-fix → tester）。详细循环逻辑见 `full-cycle.md`。
+与 full-cycle 相同：按 frontmatter `handoff_contract` 和 `stages` 逐阶段 invoke/resume 子 Agent，并遵循回环逻辑（Explorer 阻塞 → planner-replan → explorer；Tester 阻塞 → generator-fix → tester）。详细循环逻辑见 `full-cycle.md`。
+
+每个阶段使用 `full-cycle.md` 定义的 Codex handoff packet：不 fork 父线程完整对话，优先 reuse/resume 同角色 agent，阶段 agent 不 spawn child agents，阶段不再可能被回环或复用命中时 close/release。
 
 ## 本地上下文边界
 
