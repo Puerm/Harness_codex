@@ -18,7 +18,7 @@ def test_help_runs_and_returns_zero():
 
 
 def test_help_lists_all_expected_commands():
-    """IMP-2: 验证 help 列出正确的命令列表，不含 check_structure.py 和 analyze_project.py。"""
+    """验证 help 只列当前保留 CLI。"""
     result = subprocess.run(
         [sys.executable, SCRIPT], capture_output=True, encoding="utf-8"
     )
@@ -26,8 +26,9 @@ def test_help_lists_all_expected_commands():
     assert "init_project.py" in result.stdout
     assert "search_notes.py" in result.stdout
     assert "export_report.py" in result.stdout
-    assert "generate_rule_evolution.py" in result.stdout
-    assert "diagnose_and_fix.py" in result.stdout
+    assert "harness_deploy.py" in result.stdout
+    assert "generate_rule_evolution.py" not in result.stdout
+    assert "diagnose_and_fix.py" not in result.stdout
 
 
 def test_help_no_check_structure():

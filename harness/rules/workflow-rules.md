@@ -7,7 +7,7 @@
 1. 当用户要求执行 `full-cycle`、`implement`、`quick-fix` 或 `review-fix` 工作流时，编排器必须先读取对应的 `harness/workflow/*.md` 和 `harness/rules/workflow-rules.md`。
 2. `full-cycle` 必须按 `PM -> Planner -> Explorer -> Generator -> Reviewer -> Tester` 的顺序执行；除 workflow 文件明确声明的阻塞回路外，不得跳阶段、倒置阶段或擅自并行多个阶段。
 3. `.codex/agents/*.toml` 是 Codex 阶段角色契约的唯一来源；不得把内置 `default`、`explorer`、`worker` 角色当作自由发挥的替代品。
-4. 如果当前 Codex 工具面不能直接 spawn 项目 custom-agent，编排器必须读取对应 `.codex/agents/{role}.toml`，把该 TOML 的角色契约作为有边界的 stage prompt 传给可用 agent 或在主线程 fallback 执行，并明确说明 fallback 原因。
+4. 如果当前 Codex 工具面不能直接 spawn 项目 custom-agent，编排器必须读取对应 `.codex/agents/{role}.toml`，把该 TOML 的角色契约作为有边界的 stage prompt 传给可用子 agent；不得因为项目 custom-agent 类型未热加载就由主线程扮演非 PM 阶段。
 5. 每个阶段只能发送一个 `Codex handoff packet`：`stage.id`、角色名、目标项目路径、输入路径、输出路径、一个具体任务、可选阻塞/回环规则；不得把整段 workflow 历史、无关文件内容或其他阶段职责混入 prompt。
 6. 编排器不得把父线程完整对话上下文 fork 给阶段 agent；阶段 agent 只能依赖自己的 TOML 角色契约、handoff packet、目标项目本地上下文和显式输入产物。
 7. 同一会话中已经存在同职能 agent 时，必须优先复用或恢复该 agent；只有该 agent 不存在、不可恢复、用户明确要求隔离，或工具限制导致无法复用时，才允许新建，并且必须记录原因。
@@ -15,8 +15,9 @@
 9. 阶段完成后，编排器只保留 agent 返回的摘要和产物路径；若该 agent 不再可能被 pause、loop_back 或同角色复用命中，必须关闭或释放该阶段 agent。
 10. `pause = true` 的阶段必须停下来等待用户确认；不得为了继续执行而自行假设用户已确认。
 11. PM 阶段必须先讨论并获得用户确认后才写 spec；不得因为已经有输出路径或 workflow 正在运行就直接代写需求文档。
-12. 编排器不得为了“提速”把顺序阶段拆成多个并行通用 agent；只有 workflow 明确声明可并行且写集互不冲突时，才允许并行。
-13. 如果遇到 `agent thread limit reached`、custom-agent 未热加载、无法访问目标本地上下文等工具限制，必须在 `harness/feedback/error-log.md` 或阶段报告中记录，并采用显式 fallback，而不是假装 custom-agent 已按原生能力执行。
+12. Planner、Explorer、Generator、Reviewer、Tester 阶段必须先通过子 agent 执行；只有当前工具面完全没有 agent 工具、子 agent 创建/恢复失败、`agent thread limit reached`、或用户明确要求主线程执行时，才允许主线程 fallback。
+13. 编排器不得为了“提速”把顺序阶段拆成多个并行通用 agent；只有 workflow 明确声明可并行且写集互不冲突时，才允许并行。
+14. 如果遇到 `agent thread limit reached`、custom-agent 未热加载、无法访问目标本地上下文等工具限制，必须在 `harness/feedback/error-log.md` 或阶段报告中记录，并采用显式 fallback，而不是假装 custom-agent 已按原生能力执行。
 
 可执行的工作流规则。每条规则定义了特定场景下必须执行的操作。
 

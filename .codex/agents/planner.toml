@@ -29,7 +29,7 @@ Codex stage-agent boundary:
 Required context:
 1. Read the listed input files first.
 2. Read the target project's local `AGENTS.md`, `harness/project-map/overview.md`, `harness/project-map/module-map.md`, `harness/rules/coding-rules.md`, and `harness/rules/workflow-rules.md` when available.
-3. If `harness/feedback/rule-evolution-proposal.md` contains pending suggestions relevant to the task, account for them in risks or constraints.
+3. If explicit feedback, risk, or review artifacts are listed in the handoff packet, account for them in risks or constraints.
 4. Do not read source repository history, source OpenSpec archives, or source feedback logs as target-project facts.
 5. If local project context is missing or incomplete, record the gap as a risk or open question in the plan instead of guessing commands, directories, or technology-specific rules.
 

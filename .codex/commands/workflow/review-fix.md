@@ -49,4 +49,4 @@ If `test-report.md` contains `结论: 阻塞`, route to `generator-test-fix`, th
 
 ## Finish
 
-The final rule-evolution and self-diagnosis checks are orchestrator-owned maintenance, not a stage-agent responsibility. Run `python harness/scripts/generate_rule_evolution.py`, then `python harness/scripts/diagnose_and_fix.py`; if this maintenance becomes broad or requires file edits, route it to `harness_maintainer` with a bounded `Codex handoff packet`.
+Run `python harness/scripts/check_structure.py` and the focused validation commands named by the review-fix artifacts. Record new actionable errors or improvements manually in `harness/feedback/error-log.md` or `harness/feedback/improvement-log.md`; if this maintenance becomes broad or requires file edits, route it to `harness_maintainer` with a bounded `Codex handoff packet`.

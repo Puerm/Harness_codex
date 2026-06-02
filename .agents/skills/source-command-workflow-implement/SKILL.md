@@ -41,7 +41,7 @@ Use the project custom agents from `.codex/agents/*.toml` when available:
 
 ## Finish
 
-- Treat rule evolution and self-diagnosis as orchestrator-owned maintenance, not stage-agent responsibility.
-- Run `python harness/scripts/generate_rule_evolution.py`.
-- Run `python harness/scripts/diagnose_and_fix.py`.
+- Run `python harness/scripts/check_structure.py`.
+- Run focused validation commands named by the stage artifacts.
+- Record new actionable errors or improvements manually in `harness/feedback/error-log.md` or `harness/feedback/improvement-log.md`.
 - If maintenance becomes broad or requires file edits, route it to `harness_maintainer` with a bounded `Codex handoff packet`.

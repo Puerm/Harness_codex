@@ -5,8 +5,6 @@ import sys
 import tempfile
 import tomllib
 
-from harness.scripts.diagnose_and_fix import _DEFAULT_CONFIG, _run_verification
-
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INIT_SCRIPT = os.path.join(PROJECT_ROOT, "harness", "scripts", "init_project.py")
@@ -170,10 +168,35 @@ def test_codex_workflow_rules_define_native_lifecycle():
         "复用或恢复",
         "不得 spawn child agents",
         "关闭或释放",
+        "不得因为项目 custom-agent 类型未热加载就由主线程扮演非 PM 阶段",
+        "Planner、Explorer、Generator、Reviewer、Tester 阶段必须先通过子 agent 执行",
         "agent thread limit reached",
     ]
     for token in required_tokens:
         assert token in text
+
+
+def test_full_cycle_skill_requires_child_agent_before_main_thread_fallback():
+    path = os.path.join(
+        PROJECT_ROOT,
+        ".agents",
+        "skills",
+        "source-command-workflow-full-cycle",
+        "SKILL.md",
+    )
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+
+    required_tokens = [
+        "Planner, Explorer, Generator, Reviewer, and Tester must run in child agents whenever an agent tool is available",
+        "pass that role contract to an available child agent",
+        "Use main-thread fallback for Planner/Explorer/Generator/Reviewer/Tester only when",
+        "agent thread limit reached",
+    ]
+    for token in required_tokens:
+        assert token in text
+    assert "keep the stage in the main thread" not in text
+    assert "state that it is a fallback" not in text
 
 
 def test_codex_workflow_skills_reference_codex_agent_registry():
@@ -319,9 +342,15 @@ def test_workflow_finish_is_orchestrator_owned_maintenance():
     for rel_path in paths:
         with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as f:
             text = f.read()
-        assert "orchestrator-owned maintenance" in text, rel_path
+        assert "python harness/scripts/check_structure.py" in text, rel_path
+        assert "focused validation" in text or "聚焦验证" in text, rel_path
+        assert "harness/feedback/error-log.md" in text, rel_path
+        assert "harness/feedback/improvement-log.md" in text, rel_path
         assert "harness_maintainer" in text, rel_path
         assert "Codex handoff packet" in text, rel_path
+        assert "diagnose_and_fix" not in text, rel_path
+        assert "generate_rule_evolution" not in text, rel_path
+        assert "self-upgrade" not in text, rel_path
 
 
 def test_command_mirrors_and_workflows_use_target_local_boundaries():
@@ -404,28 +433,5 @@ def test_init_project_deploys_codex_custom_agents():
         assert os.path.isfile(os.path.join(commands_dir, "opsx", "propose.md"))
         assert os.path.isfile(os.path.join(commands_dir, "pm", "discuss.md"))
         assert os.path.isfile(os.path.join(commands_dir, "workflow", "full-cycle.md"))
-    finally:
-        shutil.rmtree(tmpdir, ignore_errors=True)
-
-
-def test_self_upgrade_config_covers_codex_agents():
-    globs = [item["glob"] for item in _DEFAULT_CONFIG["auto_levels"]]
-    assert ".codex/agents/*" in globs
-
-
-def test_run_verification_accepts_codex_agent_toml():
-    tmpdir = tempfile.mkdtemp()
-    try:
-        agents_dir = os.path.join(tmpdir, ".codex", "agents")
-        os.makedirs(agents_dir, exist_ok=True)
-        with open(os.path.join(agents_dir, "planner.toml"), "w", encoding="utf-8") as f:
-            f.write(
-                'name = "planner"\n'
-                'description = "test planner"\n'
-                'developer_instructions = """Plan carefully."""\n'
-            )
-
-        passed, failures = _run_verification(tmpdir)
-        assert passed, failures
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)

@@ -30,7 +30,7 @@ Trigger conditions:
 - Project maps no longer match the repository.
 - Structure checks need new or removed required paths.
 - Rules conflict, are stale, or need codified lessons from repeated feedback.
-- The user asks to review or evolve the harness itself.
+- The user asks to review or maintain the harness itself.
 
 Standard flow:
 1. Read the relevant feedback entries and project-map files.

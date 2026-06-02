@@ -1,5 +1,40 @@
 # Change Map
 
+### 2026-06-02: reduce-system-load Tester 通过与 generator-fix 回环
+
+- **类型**: 测试验证 / 回归修复
+- **范围**: `harness/scripts/init_project.py`, `tests/test_codex_agents.py`, `tests/test_help.py`, `tests/test_harness_deploy.py`, 删除 8 个废弃测试文件，`openspec/changes/reduce-system-load/test-report.md`, `openspec/changes/reduce-system-load/change-summary.md`, `harness/state/current-workflow.json`, `harness/project-map/change-map.md`
+- **摘要**: Tester 完成废弃测试清理与保留能力测试迁移，删除旧项目分析、自我诊断和规则演化相关测试，并将 Codex workflow、help、deploy、state 测试收敛到当前保留能力。首轮 Tester 发现 `init_project.py` 仍复制来源 `project-overview.md` 导致目标项目泄漏 `AI Project Notebook` 来源事实，进入 `generator-fix` 回环；Generator 修复目标初始化时的 project-map 覆盖逻辑后，Tester 复验通过。Explorer 与 Tester 回环状态已记录到 `harness/state/current-workflow.json`。
+- **验证**: `python harness/scripts/check_structure.py` 通过（58/58）；`python -m pytest tests/test_init_project.py::test_init_deployed_artifacts_do_not_leak_source_project_context -q` 通过（1 passed）；`python -m pytest tests/test_help.py tests/test_init_project.py tests/test_harness_deploy.py tests/test_codex_agents.py tests/test_workflow_state.py tests/test_feedback_signal.py tests/test_feedback_engine.py -q` 通过（129 passed）；`python -m pytest tests/ -q` 通过（162 passed，1 warning）。
+
+### 2026-06-02: reduce-system-load Generator 实现
+
+- **类型**: 减负清理 / Generator 实现
+- **范围**: `harness/scripts/harness_deploy.py`, `harness/scripts/help.py`, `harness/scripts/check_structure.py`, `README.md`, `.codex/commands/workflow/*.md`, `.agents/skills/source-command-workflow-*`, `.codex/agents/{planner,harness_maintainer}.toml`, `harness/rules/coding-rules.md`, `harness/project-map/`, `harness/config/project.yaml`, `openspec/changes/reduce-system-load/change-summary.md`, 删除 `app/` 旧 analyzer 与 `harness/scripts/{diagnose_and_fix.py,generate_rule_evolution.py}`、`harness/config/self-upgrade.yaml`、`harness/prompts/diagnosis.txt`
+- **摘要**: 先将 `harness_deploy.py` 所需最小 LLM helper 内联到 deploy 脚本，随后删除旧项目分析代码、自我诊断和规则演化脚本链路，并同步 help、structure check、README、Codex command mirror、workflow skills、planner/harness_maintainer 契约、规则和 project-map active baseline。本批保留 `harness/state/workflow_state.py`、`feedback_signal.py`、`feedback_engine.py`；历史 OpenSpec、feedback logs 和旧 change-map 条目未清理；`tests/` 未修改，废弃测试交给 Tester。
+- **验证**: `python harness/scripts/check_structure.py` 通过（58/58）；`python harness/scripts/help.py` 通过；`python harness/scripts/export_report.py > $null` 通过；`python -m py_compile harness/scripts/help.py harness/scripts/check_structure.py harness/scripts/harness_deploy.py harness/scripts/export_report.py harness/scripts/search_notes.py harness/scripts/init_project.py` 通过；Codex TOML 解析通过；active 文档/命令面旧引用扫描通过（排除 `tests/` 和历史状态文件）。
+
+### 2026-06-02: reduce-system-load Explorer 阻塞与 Planner replan
+
+- **类型**: OpenSpec 工作流 / 阻塞回环
+- **范围**: `openspec/changes/reduce-system-load/recon.md`, `openspec/changes/reduce-system-load/plan.md`, `harness/state/current-workflow.json`, `.agents/skills/source-command-workflow-full-cycle/SKILL.md`, `tests/test_codex_agents.py`, `harness/project-map/change-map.md`
+- **摘要**: Explorer 子 agent 完成全项目引用盘点并标记 `严重程度: 阻塞`，确认 `harness/scripts/harness_deploy.py` 仍依赖旧 `app.analyzer.llm_assistant`，且第一批清理不能删除 `harness/state/feedback_signal.py` / `feedback_engine.py`。按 full-cycle 回环进入 `planner-replan`，Planner 子 agent 已修订计划：前置迁移 deploy 最小 LLM helper，状态层第一批保留，旧脚本引用清理限定到 active surfaces，测试删除/改写仍归 Tester。同步修正 full-cycle skill 中旧的主线程 fallback 句子，并用测试防止回退。
+- **验证**: `python -m pytest tests/test_codex_agents.py -q` 通过（24 passed，1 cache warning）；`python harness/scripts/check_structure.py` 通过（62/62）。
+
+### 2026-06-02: 非 PM 阶段子 agent 执行规则纠偏
+
+- **类型**: 规则更新 / 流程防退化
+- **范围**: `harness/rules/workflow-rules.md`, `.agents/skills/source-command-workflow-full-cycle/SKILL.md`, `tests/test_codex_agents.py`, `harness/feedback/error-log.md`, `harness/feedback/improvement-log.md`, `harness/project-map/change-map.md`
+- **摘要**: 记录并修正 `workflow-full-cycle` 中主线程误扮演 Planner 的流程错误：PM 可由主线程承接需求确认，但 Planner、Explorer、Generator、Reviewer、Tester 必须在有 agent 工具可用时优先通过子 agent 执行。若项目 custom-agent 类型未热加载，必须读取对应 `.codex/agents/*.toml` 角色契约并交给可用 child agent，而不能把“custom-agent 不可直接 spawn”当成主线程 fallback 理由。同步新增回归测试，固定 full-cycle skill 的子 agent 优先约束。
+- **验证**: `python -m pytest tests/test_codex_agents.py -q` 通过（24 passed，1 cache warning）；`python harness/scripts/check_structure.py` 通过（62/62）；Planner 子 agent 已完成并写回 `openspec/changes/reduce-system-load/plan.md`。
+
+### 2026-06-02: reduce-system-load PM 与 Planner 阶段
+
+- **类型**: OpenSpec 工作流 / 减负清理规划
+- **范围**: `openspec/specs/reduce-system-load.md`, `openspec/changes/reduce-system-load/plan.md`, `harness/state/current-workflow.json`, `harness/project-map/change-map.md`
+- **摘要**: 按 `workflow-full-cycle reduce-system-load` 完成 PM 需求确认并写入 spec，明确第一批中等力度清理目标：删除旧项目分析功能、自我诊断与规则演化链路，保留 init/deploy、Codex 多 agent workflow、OpenSpec 变更管理和 CodeGraph MCP 能力。Planner 子 agent 产出实现计划，要求 Explorer 先做全项目引用盘点，再由 Generator 执行删除、文档收敛和保留能力回归修正。
+- **验证**: `python harness/scripts/check_structure.py` 通过（62/62）。
+
 ### 2026-06-02: README 增加 Codex 多 Agent 工作流启动说明
 
 - **类型**: 文档更新

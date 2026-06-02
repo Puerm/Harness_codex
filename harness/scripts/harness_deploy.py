@@ -7,6 +7,8 @@ import json
 import shutil
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
 
 import yaml
 
@@ -240,17 +242,141 @@ def _collect_directory_summary(target_path, max_depth=3):
 # LLM detection
 # ============================================================
 
+def _load_dotenv(project_root):
+    """解析 .env 文件并填充未设置的环境变量。"""
+    env_path = os.path.join(project_root, ".env")
+    if not os.path.isfile(env_path):
+        return
+
+    try:
+        with open(env_path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, value = line.partition("=")
+                key = key.strip()
+                value = value.strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+                    value = value[1:-1]
+                if key and key not in os.environ:
+                    os.environ[key] = value
+    except OSError:
+        pass
+
+
+def _get_llm_config(enable_dotenv=True):
+    """从环境变量读取 deploy 所需的 LLM 配置。"""
+    if enable_dotenv:
+        _load_dotenv(os.getcwd())
+    api_key = os.environ.get("LLM_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")
+    api_base = os.environ.get("LLM_API_BASE") or os.environ.get("OPENAI_API_BASE")
+    model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
+
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        model = model or "claude-3-5-sonnet-20241022"
+
+    return {
+        "api_key": api_key,
+        "api_base": api_base,
+        "model": model,
+        "provider": "anthropic" if os.environ.get("ANTHROPIC_API_KEY") else "openai",
+    }
+
+
+def _call_llm(system_prompt, user_prompt, config, max_tokens=256, timeout=10, silent=False):
+    """通过 urllib 调用 LLM API，返回 (响应文本或 None, 错误信息 dict 或 None)。"""
+    if not config["api_key"]:
+        return (None, None)
+
+    if config["provider"] == "anthropic":
+        url = (config.get("api_base") or "https://api.anthropic.com") + "/v1/messages"
+        headers = {
+            "x-api-key": config["api_key"],
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        }
+        body = json.dumps({
+            "model": config["model"],
+            "max_tokens": max_tokens,
+            "system": system_prompt,
+            "messages": [{"role": "user", "content": user_prompt}],
+        }).encode("utf-8")
+    else:
+        url = (config.get("api_base") or "https://api.openai.com") + "/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {config['api_key']}",
+            "Content-Type": "application/json",
+        }
+        body = json.dumps({
+            "model": config["model"],
+            "max_tokens": max_tokens,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        }).encode("utf-8")
+
+    try:
+        req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        if not silent:
+            try:
+                err_body = e.read().decode("utf-8", errors="replace")[:500]
+            except Exception:
+                err_body = "(unable to read response body)"
+            print(f"[LLM] HTTP {e.code} {e.reason} — {err_body}", file=sys.stderr)
+        return (None, {"status": e.code, "reason": e.reason})
+    except (urllib.error.URLError, json.JSONDecodeError, TimeoutError, OSError) as e:
+        if not silent:
+            print(f"[LLM] API 调用失败: {e}", file=sys.stderr)
+        return (None, {"status": 0, "reason": str(e)})
+
+    if config["provider"] == "anthropic":
+        content = data.get("content", [])
+        if content and isinstance(content, list):
+            return (content[0].get("text", "").strip(), None)
+    else:
+        choices = data.get("choices", [])
+        if choices:
+            return (choices[0].get("message", {}).get("content", "").strip(), None)
+
+    return (None, None)
+
+
+def check_api_key_available(enable_dotenv=True):
+    """检查 LLM API Key 是否可用并返回缺失提示。"""
+    if enable_dotenv:
+        _load_dotenv(os.getcwd())
+    has_key = bool(os.environ.get("LLM_API_KEY") or os.environ.get("ANTHROPIC_API_KEY"))
+    if has_key:
+        return (True, "")
+    guidance = (
+        "LLM 增强部署需要 API Key，但未检测到有效的 API Key。\n\n"
+        "配置步骤:\n"
+        "1. 在项目根目录创建 .env 文件\n"
+        "2. 添加以下内容（选择其一）:\n"
+        "   ANTHROPIC_API_KEY=sk-ant-xxx...  （Anthropic Claude）\n"
+        "   或\n"
+        "   LLM_API_KEY=sk-xxx...           （OpenAI 兼容）\n"
+        "3. 重新运行: python harness/scripts/harness_deploy.py <目标路径>\n\n"
+        "可选环境变量:\n"
+        "  LLM_API_BASE    自定义 API 地址\n"
+        "  LLM_MODEL       模型名称 (默认: gpt-4o-mini)\n"
+    )
+    return (False, guidance)
+
+
 def _check_llm_available():
     """检查 LLM API Key 是否可用。"""
-    from app.analyzer.llm_assistant import check_api_key_available
     has_key, _ = check_api_key_available(enable_dotenv=True)
     return has_key
 
 
 def _llm_detect_project(target_path, focus_fields=None):
     """使用 LLM 检测项目特征。focus_fields 限制只请求指定字段。"""
-    from app.analyzer.llm_assistant import _get_llm_config, _call_llm
-
     config = _get_llm_config(enable_dotenv=True)
     if not config.get("api_key"):
         return None
@@ -508,7 +634,6 @@ def _adapt_agent_content(content, features, has_llm):
     if not has_llm:
         return content
 
-    from app.analyzer.llm_assistant import _get_llm_config, _call_llm
     config = _get_llm_config(enable_dotenv=True)
     if not config.get("api_key"):
         return content
@@ -616,7 +741,6 @@ def _adapt_rule_content(content, features, has_llm):
     if not has_llm:
         return result
 
-    from app.analyzer.llm_assistant import _get_llm_config, _call_llm
     config = _get_llm_config(enable_dotenv=True)
     if not config.get("api_key"):
         return result
@@ -1059,10 +1183,9 @@ def main(target_path):
         print()
         print("Harness 框架个性化部署 — LLM 增强项目检测并生成适配建议，交互式确认。")
         print()
-        print("典型迁移流程 (3 步):")
+        print("典型迁移流程 (2 步):")
         print("  1. python harness/scripts/init_project.py <目标>    # 复制框架 + 基础检测 + 生成 project.yaml")
-        print("  2. python app/analyze_project.py                   # 深度分析 (架构/用户故事/风险)")
-        print("  3. python harness/scripts/harness_deploy.py <目标>  # 个性化部署 (本脚本)")
+        print("  2. python harness/scripts/harness_deploy.py <目标>  # 个性化部署 (本脚本)")
         print()
         print("harness_deploy 内部流程:")
         print("  Phase 1: 项目检测 — 优先读取 init 生成的 project.yaml 为基线，LLM 补充缺失字段")

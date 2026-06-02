@@ -254,13 +254,13 @@ def test_generate_adaptations_writes_agents_md_not_claude_md():
 
 
 def test_llm_detect_project_api_exception_prints_to_stderr(capsys):
-    import app.analyzer.llm_assistant as llm_mod
+    import harness.scripts.harness_deploy as deploy_mod
     from harness.scripts.harness_deploy import _llm_detect_project
 
     tmp = tempfile.mkdtemp()
     try:
-        with patch.object(llm_mod, "_get_llm_config", return_value={"api_key": "fake_key"}):
-            with patch.object(llm_mod, "_call_llm", side_effect=ConnectionError("connection refused")):
+        with patch.object(deploy_mod, "_get_llm_config", return_value={"api_key": "fake_key", "provider": "openai"}):
+            with patch.object(deploy_mod, "_call_llm", side_effect=ConnectionError("connection refused")):
                 result = _llm_detect_project(tmp)
 
         captured = capsys.readouterr()

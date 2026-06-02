@@ -113,6 +113,30 @@ v0.1
 """
 
 
+def make_template_project_overview(project_name):
+    return f"""# {project_name} 项目概览
+
+## 项目定位
+
+{project_name} — 目标项目本地上下文快照。
+
+## 当前保留能力
+
+| 能力 | 状态 |
+| ---- | ---- |
+| Harness 本地上下文 | 已初始化，待目标项目维护者确认 |
+| 项目地图 | 已生成最小骨架 |
+| 规则入口 | 已复制通用规则，需按目标项目校准 |
+| Codex 工作流入口 | 已部署，需结合本地 spec/plan 使用 |
+
+## 待确认与风险
+
+- 本文件由 `init_project.py` 初始化生成，只记录目标项目本地待确认信息。
+- 项目定位、核心模块、命令、数据流和验证命令需要目标项目维护者补全。
+- 不得把部署来源项目的名称、历史、命令或规则当作本项目事实。
+"""
+
+
 def make_template_module_map():
     return """# Module Map
 
@@ -225,6 +249,7 @@ def make_template_change_map():
 
 TEMPLATES = {
     "overview.md": lambda name: make_template_overview(name),
+    "project-overview.md": lambda name: make_template_project_overview(name),
     "module-map.md": lambda _: make_template_module_map(),
     "command-map.md": lambda _: make_template_command_map(),
     "data-flow.md": lambda _: make_template_data_flow(),

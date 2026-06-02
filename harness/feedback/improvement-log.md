@@ -16,6 +16,14 @@
 
 ## 记录
 
+### 2026-06-02 — 明确非 PM 阶段必须先走子 agent
+
+- **当前状态**: Codex workflow 规则要求使用 `.codex/agents/*.toml` 作为角色契约，并允许 custom-agent 不可用时 fallback，但没有明确要求在项目自定义 agent 未热加载时仍应使用可用的通用子 agent 承载角色契约。
+- **问题**: 编排器可能把“项目 custom-agent 类型不可用”误当作“所有子 agent 不可用”，从而在主线程扮演 Planner/Explorer/Generator/Reviewer/Tester，破坏上下文隔离和多 agent 工作机制。
+- **建议**: PM 之外的阶段必须先通过 agent 工具委派；若项目 custom-agent 类型不可用，应使用可用的通用子 agent，并在 handoff packet 中传入 `.codex/agents/{role}.toml` 契约。只有 agent 工具不可用、创建失败、线程限制或用户明确要求主线程执行时，才允许主线程 fallback。
+- **影响范围**: `harness/rules/workflow-rules.md`, `.agents/skills/source-command-workflow-full-cycle/SKILL.md`, `tests/test_codex_agents.py`
+- **状态**: 已采纳
+
 ### 2026-05-22 — Architecture Prompt 需要"全局扫描→深入分析"两阶段设计
 
 - **当前状态**: `dimension_analyzer.py:_build_architecture_prompt()` 将所有 digest 文件内容一次性喂给 LLM，Prompt 要求直接进行分层分析

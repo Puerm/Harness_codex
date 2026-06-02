@@ -1,39 +1,31 @@
-# AI_Project_Notebook 项目概览
-
-> LLM 调用异常，以下为降级分析结果。请检查 API Key 和网络连接后重试。
-
+# AI Project Notebook 项目概览
 
 ## 项目定位
 
-**AI_Project_Notebook — 未启用 LLM 分析**
+AI Project Notebook 是面向 AI 辅助开发的 Harness 工作台，用于沉淀项目上下文、规则、OpenSpec 变更和 Codex 多 agent 工作流。
 
+## 当前保留能力
 
-## 技术栈
+| 能力 | 状态 | 入口 |
+| ---- | ---- | ---- |
+| Harness 初始化 | 保留 | `python harness/scripts/init_project.py <目标路径>` |
+| Harness 个性化部署 | 保留 | `python harness/scripts/harness_deploy.py <目标路径>` |
+| Codex 多 agent workflow | 保留 | `.codex/commands/workflow/*.md` |
+| OpenSpec 变更管理 | 保留 | `openspec/specs/`, `openspec/changes/` |
+| 外部 CodeGraph MCP | 保留 | `AGENTS.md` 中的 `codegraph_*` 规则 |
+| Workflow state / feedback signal | 保留 | `harness/state/*.py` |
+| 手工错误与改进记录 | 保留 | `harness/feedback/*.md` |
 
-(待分析)
+## 当前边界
 
+- 旧项目分析代码不再是 active 能力。
+- 自我诊断、自动修复和规则演化脚本链路不再是 active 能力。
+- 测试文件的废弃覆盖删除或改写由 Tester 阶段处理。
+- 历史 OpenSpec、feedback log 和 change-map 旧条目保留为历史记录，不作为当前能力声明。
 
-## 业务板块
+## 验证入口
 
-| 板块名称 | 板块描述 | 关联路径 | 置信度 | 证据来源 |
-| ---- | ---- | ---- | ---- | ---- |
-| 项目整体 | 未启用 LLM，无法识别业务板块。请使用 --llm 参数重新分析。 | . | ? 低 | 降级分析 |
-
-
-## 板块关系
-
-(未识别到板块关系)
-
-
-## 下一步建议
-
-1. 配置 LLM API Key 以启用业务板块分析
-
-2. 使用 --llm 参数重新运行分析
-
-3. 查看引导文件（README.md 等）了解项目概况
-
----
-
-
-*v0.4 渐进式分析引擎生成*
+```bash
+python harness/scripts/help.py
+python harness/scripts/check_structure.py
+```

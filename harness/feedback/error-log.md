@@ -1,5 +1,13 @@
 # Error Log
 
+### 2026-06-02 - full-cycle Planner 阶段误用主线程 fallback
+
+- **错误现象**: 在 `workflow-full-cycle reduce-system-load` 中，PM 阶段完成后，Planner 阶段没有先通过子 agent 执行，而是由主线程按 `.codex/agents/planner.toml` 直接 fallback 扮演 Planner 并写入 `openspec/changes/reduce-system-load/plan.md`。
+- **触发条件**: 当前 Codex 工具面没有暴露项目自定义 `planner` agent 类型，编排器将“项目 custom-agent 不可直接调用”误判为“可以主线程扮演 Planner”。
+- **根因**: workflow 规则只要求 custom-agent 不可用时 fallback，但没有明确区分“项目自定义 agent 类型不可用”和“所有子 agent 工具不可用”。结果跳过了可用的通用 `worker` 子 agent + Planner TOML bounded handoff。
+- **解决方案**: 已重新以子 agent 执行 Planner 阶段，并补强 `harness/rules/workflow-rules.md`、`source-command-workflow-full-cycle` skill 和回归测试：PM 之外的阶段只要有 agent 工具可用，就必须先委派给子 agent；只有 agent 工具不可用、子 agent 创建失败或用户明确要求主线程执行时，才能主线程 fallback，并记录限制。
+- **关联规则**: `harness/rules/workflow-rules.md` Codex custom-agent 工作流编排第 4、5、7、13 条。
+
 ### 2026-05-29: generic-agent-deployment Generator 复用受 agent thread limit 阻塞
 
 - **错误现象**: 尝试恢复上一轮 Generator 子智能体 `019e71e5-e42e-7ff2-9368-741a2cc87038` 时，工具返回 `agent thread limit reached`。
